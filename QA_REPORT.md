@@ -49,3 +49,42 @@ The 13.8 model was re-run on three further seeds with the same harness (`probe_s
 - `node --check` on the extracted script: clean.
 
 - Not verified: the rendered page in a browser. Measurements come from the stubbed-DOM harness driving `__ashesDebug.advance`, so the settlement panel's new standing-timber line and its shortened "settled" wording have not been seen.
+
+## Foundation 13.10 — the timber floor was a staffing fault, not a woodland limit
+The three 13.9 camps (Ironwellmere and Willowwickford on ETERNAL-002, Hollowwellwick on STORMHOLD-7) were not at a woodland limit. Each had a logging camp, 76–100% of its stand still standing, no woodcutters and a timber shortage pinned at the 400-day cap. Tracing every occupation change day by day around each collapse found three staffing faults.
+
+- The daily minimum-farmer rule walked the cutters into the fields. `s.food<pop*120` with fewer than 30% of residents farming converted one worker a day, taking whichever non-farmer it met first. Willowwickford lost both loggers on days 8963 and 8964 — with 23 timber in store, no shortage yet and a full stand — because its granary ships surplus food to neighbours whenever reserves pass that same 120-day line, so it lives permanently just beneath it. Five of its seven skilled workers went to the fields in five days.
+- Nothing put a woodcutter back. All labour rotation sits inside `if(w.day%30===0&&pop>=8)`, so a settlement under eight residents has none at all; above eight, the crisis branch only promotes a spare labourer/trader/guard or a farmer above 30% of the population. Ironwellmere had 15 farmers out of 62 (24%) and no spare hands, so its need for a second cutter was never met.
+- Timber emigration exported the axe first. The pick excluded only farmers, so it took craftspeople, fishers, miners and finally Ironwellmere's only logger (day 8685) between days 8580 and 8700. The town fell from 60 to 37 residents, stopped cutting entirely, and when it reached four residents the rule stopped (it needs population>4) along with all labour rotation: frozen at the cap with 1,000 timber standing around it.
+
+Three changes, all in the labour bookkeeping:
+
+- The farming sweep never takes a woodcutter while the settlement is short of timber, and never the last one.
+- A timber emergency staffing rule outside the eight-resident gate: a settlement 30+ days short of timber, with a logging camp and trees within reach, keeps cutters up to 6% of its population — spare hands first, then a surplus farmer while reserves cover 20 days, workshops last.
+- Timber emigration prefers spare trades and farmers before the axe.
+
+Measured at year 100 on the same three seeds (`probe_seed.js`, checkpoints 3,651 / 18,251 / 36,501):
+
+| Settlement (seed) | 13.9 | 13.10 |
+| --- | --- | --- |
+| Ironwellmere (ETERNAL-002) | 4 residents, 0 cutters, 94% stand, crisis 400 | 181 residents, 11 cutters, 75%, no shortage |
+| Willowwickford (ETERNAL-002) | 4 residents, 0 cutters, 100%, 400 | 143 residents, 8 cutters, 79%, no shortage |
+| Hollowwellwick (STORMHOLD-7) | 4 residents, 0 cutters, 76%, 400 | 288 residents, 13 cutters, 51%, no shortage |
+
+Seed totals at year 100 (population, woodland share of capacity, settlements in shortage):
+
+| Seed | 13.9 | 13.10 |
+| --- | --- | --- |
+| ETERNAL-002 | 1,445 · 69% · 4 | 1,201 · 64% · 1 |
+| ASHEN-42 | 957 · 46% · 5 | 1,212 · 39% · 5 |
+| STORMHOLD-7 | 1,172 · 57% · 2 | 1,004 · 60% · 0 |
+
+- Constructed tests against the real code (stubbed DOM, settlements edited to the states that used to freeze): a 54-resident town with a logging camp and no cutters went from 0 to 2 cutters inside 30 days and logged the LABOUR SHIFT; a five-resident camp with a logging camp likewise got 1 cutter and began producing timber; a lone cutter with reserves under the 120-day line was not converted to farming over ten days.
+- Timber migrations no longer take the axe: 0 loggers among 271 timber-reason migrations across the three seeds, where Ironwellmere previously lost its only cutter that way.
+- `node --check` on the extracted script: clean.
+- Not fixed, and now visible: ASHEN-42's Westenhold and Hollowfallhaven have no forest tiles and no logging camp, so they stay at the cap — a genuine woodland limit, not a staffing one. Crowingrest on the same seed now runs its stand down to 8% at 350 residents with a permanent shortage: real overshoot, which the 13.9 numbers were hiding behind the staffing fault.
+- Not verified: the rendered page in a browser.
+
+### Review of 13.10
+- The emergency rule and the farming sweep now share the same 120-day granary line. In the band between 20 and 120 days of reserves the two rules were trading the same person: one farmer to the axe and one craftsperson to the fields every month, draining the workshops while the fields held. Under the line, only spare hands (labourer, trader, guard, fisher) are taken; farmers and workshops are drawn on only when reserves are secure.
+- The rule is three interacting pieces, so the cases were re-run after the change: `node --check` clean; the constructed town and camp tests still go from 0 cutters to 2 and 1 respectively; ETERNAL-002 at year 100 gives 1,196 residents, Ironwellmere 178 and Willowwickford 157, both out of crisis, with no settlement under eight residents left holding a standing forest and no cutter.

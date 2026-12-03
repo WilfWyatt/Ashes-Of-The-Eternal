@@ -382,8 +382,14 @@ function simulateDay(){
   // Food security comes before non-essential production: use a larger harvest buffer and
   // allow food pressure to pull more working-age residents into farming over time.
   const minimumFoodFarmers=pop>0?Math.min(alive.filter(p=>isWorkingAge(p)).length,Math.max(1,Math.ceil(pop*.30))):0;
+  // A woodcutter is never the spare while the settlement is short of timber, and never the last
+  // one at all. This rule runs every day, so without the guard it walks a settlement's cutters
+  // into the fields one at a time whenever reserves dip under the 120-day line — and because a
+  // granary ships its surplus away it sits just under that line permanently. Willowwickford lost
+  // both of its loggers this way on days 8963-8964 with a full stand beside it.
+  const keepLogger=(s.timberCrisisDays||0)>0||s.loggers<=1;
   if(pop>0&&s.food<pop*120&&s.farmers<minimumFoodFarmers){
-   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation));
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger'));
    if(spare)spare.occupation='farmer';
   }
   s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
@@ -470,6 +476,23 @@ function simulateDay(){
     const candidate=workers.find(p=>p.occupation==='farmer');
     if(candidate&&currentFarmers>minFarmers){candidate.occupation=target;s.farmers=Math.max(0,s.farmers-1);s.farmersReassigned=(s.farmersReassigned||0)+1;if(target==='logger')s.loggers++;else if(target==='craftsperson')s.craftspeople++;else if(target==='miner')s.miners++;else if(target==='trader')s.traders++;s.foodSurplusDays=0;log('settlement',`LABOUR SHIFT: ${s.name} reassigns ${candidate.name} from farming to ${target} after sustained food surplus; reserves are ${Math.floor(s.food)} for ${pop} residents.`)}
    }
+  }
+  // Timber is the one shortage a settlement must answer with labour at any size. The general
+  // rotation above needs eight residents and a genuinely spare hand, so a camp that lost its
+  // last woodcutter sat cold in the middle of standing woodland until it emptied. While a
+  // settlement is short of timber, has a logging camp and has trees within reach, it keeps
+  // cutters on the axe: spare hands first, then a surplus farmer, and the workshops last.
+  if(pop>0&&w.day%30===0&&(s.timberCrisisDays||0)>=30&&facilityCount(s,'logging')>0&&nearby.some(t=>t.forest||(t.treeStock||0)>3)&&s.loggers<Math.max(1,Math.floor(pop*.06))){
+   const hands=alive.filter(p=>isWorkingAge(p)),farmerHands=hands.filter(p=>p.occupation==='farmer').length;
+   // Only spare hands are taken while the granary is under the same 120-day line the farming
+   // sweep works to: otherwise the two rules trade the same person back and forth every month,
+   // one to the axe and one to the fields, and the workshops bleed away doing it.
+   const storeSecure=s.food>=pop*120;
+   const picked=hands.find(p=>['labourer','trader','guard','fisher'].includes(p.occupation))||
+    (storeSecure&&farmerHands>1?hands.find(p=>p.occupation==='farmer'):null)||
+    (storeSecure?hands.find(p=>['miner','craftsperson'].includes(p.occupation)):null);
+   if(picked){const hadNone=s.loggers===0;picked.occupation='logger';s.loggers=alive.filter(p=>p.occupation==='logger').length;
+    if(hadNone)log('settlement',`LABOUR SHIFT: ${s.name} puts ${picked.name} back on the axe; the settlement has gone ${s.timberCrisisDays} days short of timber with ${Math.floor(nearby.reduce((a,t)=>a+(t.terrain==='forest'?(t.treeStock||0):0),0))} timber standing nearby.`)}
   }
   // Logging draws down finite local forest stocks; trees regrow slowly.
   const forest=nearby.filter(t=>t.forest);let forestStock=forest.reduce((a,t)=>a+(t.treeStock||0),0);
@@ -590,8 +613,11 @@ function simulateDay(){
   if(w.day%15===0&&(s.timberCrisisDays||0)>=90&&s.population>4){
    const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&t.wood>t.population*.6&&(t.timberCrisisDays||0)===0).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
    const target=destinations[0];
-   const idx=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&p.occupation!=='farmer');
-   const pick=idx>=0?idx:s.people.findIndex(p=>p.alive&&isWorkingAge(p));
+   // A settlement short of timber does not send its woodcutters away first: they are the only
+   // residents who can end the shortage. Spare trades and farmers go before the axe.
+   const idxOther=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&!['farmer','logger'].includes(p.occupation));
+   const idxFarmer=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&p.occupation==='farmer');
+   const pick=idxOther>=0?idxOther:idxFarmer>=0?idxFarmer:s.people.findIndex(p=>p.alive&&isWorkingAge(p));
    if(target&&pick>=0){
     const migrant=s.people.splice(pick,1)[0];const assessment=migrationProfessionAssessment(target,migrant);
     migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);
