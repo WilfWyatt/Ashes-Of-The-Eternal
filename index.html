@@ -1021,7 +1021,14 @@ function simulateDay(){
   // Pastoral communities live off their herds as well as their fields.
   const herdOutput=s.specialisation==='pastoral'?Math.min(pop*.05,nearbyTilesFor(s,5).filter(t=>t.resources.includes('grazing')).length*.03):0;
   const wildFood=Math.min(pop*.012,wildFoodPotential*.012)+Math.min(alive.filter(p=>p.occupation==='fisher').length*.12,fishingPotential*.02)+herdOutput;s.food+=wildFood;s.foodProducedTotal=(s.foodProducedTotal||0)+wildFood;s.annualFoodLedger.produced+=wildFood;
-  if(s.food>pop*120)sendSurplusFood(s,s.food-pop*120);
+  // Ship only the grain above a hundred and forty units a head, not a hundred and twenty. The
+  // hundred-and-twenty line is the same number the daily farming sweep tests for hunger, so a town
+  // that supplied its neighbours was shipped down onto the sweep's own trigger and held there: in
+  // the 13.20 build every living town on GREENVALE-3 ended the century at 118-120 units a head.
+  // With the retune's leaner harvest that margin was all the iron towns had, and their kilns,
+  // hafts and anvils went unfunded. Seventy days of cover leaves the margin at home while still
+  // moving the surplus to hungrier towns.
+  if(s.food>pop*140)sendSurplusFood(s,s.food-pop*140);
   if(s.food>foodCap){const excess=s.food-foodCap;const moved=sendSurplusFood(s,excess);s.foodWastedToday+=Math.max(0,excess-moved);s.foodWasted+=Math.max(0,excess-moved);s.food=Math.min(s.food,foodCap)}
   const spoiled=s.food*(1-Math.pow(.90,1/365));s.food-=spoiled;s.annualFoodLedger.spoiled+=spoiled;s.foodSpoiled+=spoiled;s.foodSpoiledTotal=(s.foodSpoiledTotal||0)+spoiled;
   const foodNeed=pop*2,foodUsed=Math.min(s.food,foodNeed);s.food-=foodUsed;s.annualFoodLedger.consumed+=foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+foodUsed;
