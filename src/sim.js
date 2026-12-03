@@ -914,7 +914,8 @@ function simulateDay(){
   // Ship only the grain above a hundred and forty units a head, not a hundred and twenty. The
   // hundred-and-twenty line is the same number the daily farming sweep tests for hunger, so a town
   // that supplied its neighbours was shipped down onto the sweep's own trigger and held there: in
-  // the 13.20 build every living town on GREENVALE-3 ended the century at 118-120 units a head.
+  // the 13.20 build seven of GREENVALE-3's eight towns ended the century at 117-120 units of
+  // grain a head, standing on the line.
   // With the retune's leaner harvest that margin was all the iron towns had, and their kilns,
   // hafts and anvils went unfunded. Seventy days of cover leaves the margin at home while still
   // moving the surplus to hungrier towns.
