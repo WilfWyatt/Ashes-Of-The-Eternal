@@ -140,3 +140,25 @@ Measured at year 100 on five seeds (population, tools, smithies, famines / dead 
 The cost is real and it falls on the seeds that were already well supplied. ASHEN-42 keeps 162 tools where it kept 271, STORMHOLD-7 274 where it kept 341, because a town that holds seventy days of grain sells less of its surplus into the iron trade. STORMHOLD-7 still declares three famines and now buries nobody in them where it buried eleven, since the grain it used to ship away is what its hungry week eats. Lowering the sweep's own threshold instead — to ninety units a head — was tried and threw GREENVALE-3's tools up to 175, but IRONMOOR-9 fell to 508 residents with two towns abandoned; shipping above a hundred and fifty was tried too, and restored 121 and 116 tools at the price of a settlement on each seed. A hundred and forty is where every town on all five seeds stays standing.
 
 Two further faults turned up while tracing the chain and are recorded in `QA_REPORT.md` rather than fixed here, because each moved more of the world than the fault it cured: the barter valued an exchange at unit price and converted shortages through the same prices, so a town sitting on 135 charcoal could not buy the seven tools it lacked, and charcoal- or timber-for-tools could never clear at any fair load; and a workshop took all timber above the household reserve before the kiln, so an iron town's smelter stood cold on every working day. Both are worth the next pass.
+
+## Foundation 13.22 — grain has one name, and the shipping line is derived from the hunger line
+The 13.20 collapse was two rules twelve lines apart that both said `pop × 120`: one shipped a town's grain out to its neighbours, the other called it hungry. Nothing in the code said the two numbers were the same decision, so nobody saw the collision until two seeds had lost their forges. That was not a one-off. The same accident was waiting in five other places in the same file: the barter priced grain against sixty *units* a head while the rest of the world spoke in days; migration divided the store by `pop × 0.19` and called the quotient "days", ten and a half times what a day costs; the dispersal rule demanding "more than thirty days" of grain at the destination was really asking for two point nine; and the timber emergency tested the same hundred and twenty a third time.
+
+The reserve now has one name. `GRAIN` holds every grain threshold in days of cover at two units a resident a day, and two helpers — `grainCover(s,pop)` and `grainUnits(s,days,pop)` — turn any granary into that one measure. The shipping line is not a second number: it is *derived*, `GRAIN.keep = GRAIN.hungry + 10`, and a guard at load throws if it is ever set at or below the hunger line. Shipping, emergency relief, the donor's floor, the labour rotation, the industry gate, the timber emergency, the price of grain, voluntary migration and the evacuation of treeless towns all read from that single table. The six scattered expressions are gone, and no grain rule in `src/sim.js` is written as a bare `pop × something` any more.
+
+| Threshold | Days of cover | Was |
+|---|---|---|
+| hungry — the farming sweep | 60 | `pop × 120` |
+| keep — the shipping line | 70 | `pop × 140`, typed separately |
+| donor's floor in an emergency | 50 | `pop × 100` |
+| pressure — labour returns to the fields | 45 | `pop × 90` |
+| comfortable — farmers released to industry | 90 | `pop × 180` |
+| working — industry may staff from cold | 22.5 | `pop × 45` |
+| emergency shipment ceiling | 15 | `pop × 30` |
+| grain's price turning point | 30 | 60 units a head, in a different unit |
+| dispersal destination minimum | 3 | `pop × 0.19` arithmetic meaning 2.9 |
+| voluntary migration floor | 3 | 8 of the same wrong arithmetic |
+
+The thresholds were chosen to be what the old expressions meant, so this is a change of vocabulary rather than of balance — and the seeds show it. Year 100 is identical to 13.21 on every seed: ETERNAL-001 879 people and 234 tools, ASHEN-42 1,392 and 162, STORMHOLD-7 981 and 274, GREENVALE-3 727 and 96, IRONMOOR-9 957 and 151, with the same roads, smithies, granaries and famines. Two expressions did change meaning, and they are the honest cost of the rename: grain's urgency premium now decays over thirty days of *cover* where it used to decay over thirty days of stock — the same curve, stated in the unit everything else uses — and migration and dispersal now test three real days where the old arithmetic meant two point nine.
+
+This does not fix the two faults recorded after 13.21. The barter still values an exchange by unit price, and a workshop still takes timber above the household reserve before the kiln; both are structural, both are written up in `QA_REPORT.md`, and both are the next pass over the chain. What this does fix is the class of accident that produced 13.20: a rule can no longer ship a town's margin onto the line that calls it hungry, because there is only one line and the shipping point is measured from it.

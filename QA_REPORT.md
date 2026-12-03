@@ -241,3 +241,29 @@ Presentation only: `src/sim.js` was not touched, so the five-seed table of 13.18
 - **Two further faults found while tracing, fixed and measured, not shipped.** (a) The barter valued an exchange at unit price (`valA/valB` against a .55–1.82 window) and converted shortages through the same prices: a town holding 135 charcoal could not buy the 7 tools it lacked, the loads came out at a fraction of the shortfall, and charcoal- or timber-for-tools could never clear however fair the swap. Corrected (a shortage caps the load directly; loads are balanced by value), trade went 132 → 894 deals a century and GREENVALE-3 to 76.67 tools, but ASHEN-42 fell 271 → 134 and IRONMOOR-9 to 15.84 — more of the world moved than the fault cured, so it is recorded rather than committed. (b) A workshop took all timber above the household reserve before the kiln, so an iron town's smelter stood cold on every working day; feeding the kiln first lifted IRONMOOR-9 to 113.04 but left GREENVALE-3 at 19.50, which needs imported fuel rather than its own. Both are real defects and are written up for the next pass over the chain.
 - `node build.js`; `node --check` on the built script clean; `node test/sim.js` passes all five seeds in batches (2 + 2, then 1); `node test/famine.js` passes (1 famine, 3 dead of hunger, 100 residents before and 94 after); `node test/panels.js` passes.
 - Not verified: the page in a browser. Nothing in `src/ui.js` changed; the figures the panels read (tools, granaries, famines, trade) come from the simulation and were measured headlessly.
+
+## Foundation 13.22 — the reserve has one name, and the shipping line is derived from it
+- **The fault, stated as a class.** 13.20's collapse was two independent expressions, twelve lines apart, that happened to be the same number: `sendSurplusFood` shipped everything above `pop × 120` and the daily farming sweep called a town hungry below `pop × 120`. Neither expression knew about the other. Auditing the file for the same shape found five more: the barter's grain urgency compared a stock of 60 *units* a head against a curve the rest of the world states in days; voluntary migration computed `food / (pop × 0.19)` and called it "days" (10.5× a real day); treeless dispersal required `food / (pop × 0.19) > 30`, i.e. 2.9 real days; and the timber emergency's `storeSecure` tested `pop × 120` again. Every one of them is a second, unnamed notion of the grain reserve.
+- **The change.** One table in `src/sim.js`, `GRAIN`, with every threshold in days of cover at two units a head a day, plus `grainCover(s,pop)` and `grainUnits(s,days,pop)`. `GRAIN.keep` (the shipping line) is **derived**: `GRAIN.keep = GRAIN.hungry + 10`; `GRAIN.sendReserve = GRAIN.hungry - 10`. Two load-time guards throw if `keep` is ever at or below `hungry`, or if `sendReserve` is not below it, so the collision fails loudly at page load rather than silently at year 60.
+- **Where the table is read.** `sendSurplusFood` (candidate filter, need), `requestEmergencyFood` (gate, donor filter, fill target, donor reserve, shipment size), the farming sweep, the shipping line, `foodSurplusDays`, `foodPressureDays`, the industrial staffing gate, the timber emergency's `storeSecure`, the reserve log, `scarcity()` for grain, voluntary migration (source days, target days, floor, score) and treeless dispersal. Both UI readouts (`src/ui.js`) now call `grainCover` instead of dividing by two by hand.
+
+| Threshold | Days | Replaced |
+|---|---|---|
+| `hungry` | 60 | `pop × 120` (sweep, `storeSecure`) |
+| `keep` (derived) | 70 | `pop × 140` (shipping line) |
+| `sendReserve` (derived) | 50 | `pop × 100` (donor floor) |
+| `pressure` | 45 | `pop × 90` |
+| `comfortable` | 90 | `pop × 180` |
+| `working` | 22.5 | `pop × 45` |
+| `share` | 3 | `pop × 6` (donor must hold something) |
+| `priceZero` | 30 | `(60 - unitsPerHead) / 60` |
+| `emergencyShipment` | 15 | `pop × 30` |
+| `dispersal` | 3 | `pop × 0.19` arithmetic meaning 2.9 |
+| `migrationFloor` | 3 | `Math.max(8, …)` in the same arithmetic |
+| `scoreWeight` | 3.7 | `× .35` on the same arithmetic, re-expressed in days |
+
+- **Behaviour is unchanged, and that is the measurement.** All five seeds pass against the recorded 13.21 table with no golden update: ETERNAL-001 879 pop / 234 tools / 4 smithies · ASHEN-42 1,392 / 162 / 2 · STORMHOLD-7 981 / 274 / 5 (3 famines, 0 dead) · GREENVALE-3 727 / 96 / 2 · IRONMOOR-9 957 / 151 / 3, with roads, paved, granaries, realms, wars and battles all identical. A structural refactor that leaves a chaotic simulation bit-identical is the strongest evidence available here that only vocabulary moved.
+- **Two expressions genuinely changed meaning**, because matching the old numbers would have preserved a wrong unit: grain's urgency premium now decays over thirty days of cover instead of thirty days of stock (same curve, correct unit), and migration/dispersal test real days — 3, where the `pop × 0.19` arithmetic meant 2.9 and 2.9. Neither moved a seed.
+- **What this does not fix.** The barter's unit-price valuation and the workshop-before-kiln timber order (both recorded after 13.21) are still in place. They are the next pass; this one removes the class of fault that produced the collapse.
+- `node build.js` twice identical (`45d97da9…`); `node --check` on the built script clean; `node test/sim.js` passes all five seeds in batches (2 + 2, then 1, unchanged table); `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (all six views render, five tabs fill, chronicle 12 entries).
+- Not verified: the page in a browser. Both cover readouts changed implementation (`s.food / max(1, pop*2)` → `grainCover(s, pop)`), which is arithmetically the same expression, and `test/panels.js` renders the settlement card and the record views with the simulation running; the visual result was not looked at.
