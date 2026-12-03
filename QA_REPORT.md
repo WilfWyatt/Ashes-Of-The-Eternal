@@ -88,3 +88,30 @@ Seed totals at year 100 (population, woodland share of capacity, settlements in 
 ### Review of 13.10
 - The emergency rule and the farming sweep now share the same 120-day granary line. In the band between 20 and 120 days of reserves the two rules were trading the same person: one farmer to the axe and one craftsperson to the fields every month, draining the workshops while the fields held. Under the line, only spare hands (labourer, trader, guard, fisher) are taken; farmers and workshops are drawn on only when reserves are secure.
 - The rule is three interacting pieces, so the cases were re-run after the change: `node --check` clean; the constructed town and camp tests still go from 0 cutters to 2 and 1 respectively; ETERNAL-002 at year 100 gives 1,196 residents, Ironwellmere 178 and Willowwickford 157, both out of crisis, with no settlement under eight residents left holding a standing forest and no cutter.
+
+## Foundation 13.11 — dispersal from sites with no woodland
+A settlement with no forest tiles cannot produce timber at any staffing level, so 13.10's timber fixes cannot reach it. Its remaining residents were barred from leaving by three separate gates, and the binding one was not the timber test at all.
+
+- The timber-emigration rule required `s.population>4`. Hollowfallhaven sat at exactly 4 and Westenhold at 1, so neither could ever send anyone.
+- Even without that floor, no destination qualified on ASHEN-42 at year 100: the test required stored wood above 0.6 per resident and no timber shortage of its own, and every neighbour with woodland was already short of it.
+- The pick only took working-age residents, and both camps' survivors were 99–117 years old, so nothing was eligible to move.
+- The general migration rule then made it worse by moving new settlers *into* the treeless sites on its 90-day pass, which is how Westenhold was still inhabited at year 100.
+
+Changes:
+
+- A settlement with no forest tiles may empty itself completely; the `population>4` floor applies only where woodland exists. Anyone living can leave, elders and children included.
+- Its destination test is widened to "has woodland and more than thirty days of food" — a treeless site's residents are choosing somewhere to live, not a timber supplier.
+- The general migration rule no longer targets sites with no woodland, so the two effects do not fight each other.
+
+Measured on ASHEN-42 with the same checkpoints (3,651 / 18,251 / 36,501):
+
+| | 13.10 | 13.11 |
+| --- | --- | --- |
+| Hollowfallhaven | 4 residents, crisis 400, never abandoned | emptied and abandoned on day 555 |
+| Westenhold | 1 resident, crisis 400, never abandoned | emptied and abandoned on day 1,620 |
+| Seed population at 10 / 50 / 100 years | 528 / 1,002 / 1,161 | 531 / 951 / 1,136 |
+
+- 127 dispersal moves, each logged as "leaves X for Y; there is no woodland at this site to live from", and 0 moves back into either site after the inbound guard.
+- ETERNAL-002 (1,196 residents at year 100) and STORMHOLD-7 (1,004) are unchanged: both seeds settle every site on woodland, so the new path never opens.
+- `node --check` on the extracted script: clean.
+- Not verified: the rendered page in a browser.

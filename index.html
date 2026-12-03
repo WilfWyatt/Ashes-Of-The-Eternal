@@ -610,14 +610,21 @@ function simulateDay(){
   // been able to buy its way out through the barter market, loses working-age residents to
   // communities that still have wood to spare. This is what turns over-chopping into a real
   // decline instead of an unlimited lumberyard.
-  if(w.day%15===0&&(s.timberCrisisDays||0)>=90&&s.population>4){
-   const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&t.wood>t.population*.6&&(t.timberCrisisDays||0)===0).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
+  // A settlement with no woodland at all can never produce timber, whatever its labour: it is a
+  // place to leave rather than a place to defend. It may empty itself completely, and it is
+  // judged against anywhere it could live rather than against the timber rankings that decide
+  // ordinary timber-led emigration.
+  const noWoodland=!nearby.some(t=>t.terrain==='forest');
+  if(w.day%15===0&&(s.timberCrisisDays||0)>=90&&(noWoodland||s.population>4)){
+   const hasWood=t=>nearbyTilesFor(t).some(x=>x.terrain==='forest');
+   const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&(noWoodland?hasWood(t)&&t.food/Math.max(1,t.population*.19)>30:t.wood>t.population*.6&&(t.timberCrisisDays||0)===0)).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
    const target=destinations[0];
    // A settlement short of timber does not send its woodcutters away first: they are the only
-   // residents who can end the shortage. Spare trades and farmers go before the axe.
+   // residents who can end the shortage. Spare trades and farmers go before the axe. Where there
+   // is no woodland, nobody can stay useful, so anyone living can go, elders included.
    const idxOther=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&!['farmer','logger'].includes(p.occupation));
    const idxFarmer=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&p.occupation==='farmer');
-   const pick=idxOther>=0?idxOther:idxFarmer>=0?idxFarmer:s.people.findIndex(p=>p.alive&&isWorkingAge(p));
+   const pick=idxOther>=0?idxOther:idxFarmer>=0?idxFarmer:s.people.findIndex(p=>p.alive&&(noWoodland||isWorkingAge(p)));
    if(target&&pick>=0){
     const migrant=s.people.splice(pick,1)[0];const assessment=migrationProfessionAssessment(target,migrant);
     migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);
@@ -626,7 +633,7 @@ function simulateDay(){
     s.migrationEvents=s.migrationEvents||[];target.migrationEvents=target.migrationEvents||[];
     const event={day:w.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,professionNeeded:assessment.needed,from:s.id,to:target.id,reason:'timber shortage and better prospects'};
     w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(event);s.migrationEvents.push(event);target.migrationEvents.push(event);
-    log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${s.name} for ${target.name}, where timber is more plentiful.`);
+    log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${s.name} for ${target.name}${noWoodland?'; there is no woodland at this site to live from':', where timber is more plentiful'}.`);
    }else if(!target&&s.timberCrisisDays===90){
     log('trade',`${s.name} needs timber it cannot buy; no neighbouring community has surplus wood to spare, and residents have nowhere better to go.`);
    }
@@ -744,6 +751,8 @@ function simulateDay(){
    const sourceOpportunity=source.businesses.filter(b=>b.kind!=='storage').length;
    const targets=activeForMigration.filter(t=>{
     if(t===source||t.people.filter(p=>p.alive).length>=t.housingCapacity)return false;
+    // Nobody moves to a site with no woodland to live from: those places are emptying, not growing.
+    if(!nearbyTilesFor(t).some(x=>x.terrain==='forest'))return false;
     const dist=Math.hypot(t.x-source.x,t.y-source.y),tp=t.people.filter(p=>p.alive).length;
     if(dist>22||t.food<tp*8)return false;
     const targetFoodDays=t.food/Math.max(1,tp*.19),targetOpportunity=t.businesses.filter(b=>b.kind!=='storage').length;
