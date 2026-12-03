@@ -55,6 +55,16 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 <h2>Selected settlement</h2>
 <div id="inspect" class="small">Select a settlement marker on the map or a settlement card.</div>
 </section>
+<section class="panel">
+<h2>Relocations &amp; abandonments</h2>
+<p class="small">Communities that reached crisis, relocated, or disappeared. Recorded as they happen, whether or not anyone is watching.</p>
+<div id="settlementLogSummary" class="small" style="margin:8px 0"></div><div id="settlementLog" class="scroll"></div>
+</section>
+<section class="panel">
+<h2>Migration ledger</h2>
+<p class="small">Individual residents moving between communities under food pressure, and whether their trade was in demand at the destination.</p>
+<div id="migrationSummary" class="small" style="margin:8px 0"></div><div id="migrationLedger" class="scroll"></div>
+</section>
 </main>
 <footer>World Simulator Foundation 13.3 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
 <script>
@@ -261,7 +271,9 @@ const FACILITIES={
  mine:{icon:'⛏️',label:'Mines',name:'Mine',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')&&(x.oreStock===undefined||x.oreStock>0)),reason:'an undepleted ore deposit'},
  stonework:{icon:'🪨',label:'Stoneworks',name:'Stoneworks',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.includes('stone')),reason:'nearby stone'},
  craft:{icon:'🔨',label:'Workshops',name:'Workshop',cost:{wood:50},requires:t=>t.some(x=>x.forest||x.resources.includes('stone')||x.resources.some(r=>r.includes('ore'))),reason:'nearby industrial resources'},
- smelter:{icon:'🔥',label:'Smelters',name:'Smelter',cost:{stone:100},requires:t=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')),reason:'an ore deposit'},
+ // A smelter can be sited on stockpiled ore as well as on a live deposit: a settlement that
+ // has already mined its ore into storage still has something to smelt.
+ smelter:{icon:'🔥',label:'Smelters',name:'Smelter',cost:{stone:100},requires:(t,s)=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore'))||(!!s&&(Number(s.ore)||0)>=20),reason:'an ore deposit or stockpiled ore'},
  blacksmith:{icon:'⚒️',label:'Smithies',name:'Smithy',cost:{stone:75,metalBars:5},requires:t=>true,reason:'a workshop and metalworking inputs'},
  furniture:{icon:'🪑',label:'Furniture workshops',name:'Furniture Workshop',cost:{wood:50},requires:t=>true,reason:'a workshop and planks'},
  charcoal:{icon:'⚫',label:'Charcoal kilns',name:'Charcoal Kiln',cost:{wood:6,stone:3},requires:t=>t.some(x=>x.forest||x.treeStock>3),reason:'nearby woodland'},
@@ -271,10 +283,10 @@ const FACILITIES={
 };
 function nearbyTiles(s){return world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5)}
 function facilityCount(s,kind){return (s.businesses||[]).filter(b=>b.kind===kind).length}
-function buildFacility(settlementId,kind){
+function buildFacility(settlementId,kind,nearArg){
  const s=world.settlements.find(x=>x.id===settlementId),f=FACILITIES[kind];
  if(!s||!f||s.abandoned||!s.people.some(p=>p.alive))return {ok:false,reason:'The settlement is abandoned or unavailable.'};
- const near=nearbyTiles(s);if(!f.requires(near))return {ok:false,reason:`Cannot build ${f.name}: this site lacks ${f.reason}.`};
+ const near=nearArg||nearbyTiles(s);if(!f.requires(near,s))return {ok:false,reason:`Cannot build ${f.name}: this site lacks ${f.reason}.`};
  if(facilityCount(s,kind)>=1)return {ok:false,reason:`${s.name} already has a ${f.name}.`};
  const missing=Object.entries(f.cost).filter(([k,v])=>(Number(s[k])||0)<v);
  if(missing.length)return {ok:false,reason:`Cannot build ${f.name}; needs ${missing.map(([k,v])=>`${v} ${k}, has ${Math.floor(s[k]||0)}`).join(', ')}.`};
@@ -287,14 +299,16 @@ function buildFacility(settlementId,kind){
 function autonomousInvestment(s,near){
  if(s.abandoned||s.people.filter(p=>p.alive).length<5||world.day%15!==0)return;
  const pop=s.people.filter(p=>p.alive).length,alive=s.people.filter(p=>p.alive),craft=alive.filter(p=>p.occupation==='craftsperson').length,farmers=alive.filter(p=>p.occupation==='farmer').length,loggers=alive.filter(p=>p.occupation==='logger').length,miners=alive.filter(p=>p.occupation==='miner').length;
- const has=k=>facilityCount(s,k)>0,forest=near.some(t=>t.forest||t.treeStock>3),ore=near.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore')&&(t.oreStock===undefined||t.oreStock>0)),stone=near.some(t=>t.resources.includes('stone'));
+ // `deposit` is a mineable seam; `ore` also counts what has already been mined into storage,
+ // so a settlement with a stockpile but a worked-out seam can still build a smelter.
+ const has=k=>facilityCount(s,k)>0,forest=near.some(t=>t.forest||t.treeStock>3),deposit=near.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore')&&(t.oreStock===undefined||t.oreStock>0)),ore=deposit||(Number(s.ore)||0)>=20,stone=near.some(t=>t.resources.includes('stone'));
  // Priority reflects survival and bottlenecks. Resource-rich settlements build an
  // industrial chain in dependency order instead of spending every surplus on markets.
  const choices=[];
  if(forest&&loggers>0&&!has('logging'))choices.push('logging');
  // A viable ore-and-wood site gets first refusal on its industrial prerequisites.
  if(pop>=80&&ore&&forest&&!has('logging')&&s.wood>=100)choices.push('logging');
- if(pop>=80&&ore&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ if(pop>=80&&deposit&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
  if(pop>=12&&!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Do not let routine civic investment continually outrank the industrial chain.
  if(pop>=8&&!has('market')&&s.wood>=75)choices.push('market');
@@ -302,7 +316,7 @@ function autonomousInvestment(s,near){
  if(forest&&craft>0&&has('logging')&&!has('craft')&&s.wood>=10&&s.stone>=4)choices.push('craft');
  if(!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Build the mine before requiring miners; workers can only be assigned once it exists.
- if(ore&&pop>=12&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ if(deposit&&pop>=12&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
  if(stone&&has('mine')&&!has('stonework')&&s.wood>=5&&s.stone>=8)choices.push('stonework');
  // Smelter construction costs 100 stone; the old 12-stone gate silently failed at build time.
  if(ore&&has('mine')&&has('charcoal')&&!has('smelter')&&s.stone>=100)choices.push('smelter');
@@ -312,9 +326,20 @@ function autonomousInvestment(s,near){
  if(craft>0&&has('craft')&&pop>s.housingCapacity-1&&s.wood>=10&&s.planks>=4)choices.push('housing');
  // Keep a small food reserve before non-essential investment.
  const industrial=['mine','charcoal','smelter','blacksmith','stonework','craft'];
- const chosen=choices.find(k=>['logging','mine','granary'].includes(k)||(industrial.includes(k)?s.food>=pop*30:s.food>=pop*2));
+ // Walk the priority list rather than committing to the first candidate whose gate
+ // passes. The gates are affordability estimates, and the first one is often a project
+ // the settlement cannot actually pay for; returning there blocked every later project
+ // in the list for the rest of the world's history.
+ let chosen=null;
+ for(const k of choices){
+  if(!(['logging','mine','granary'].includes(k)||(industrial.includes(k)?s.food>=pop*30:s.food>=pop*2)))continue;
+  const f=FACILITIES[k];
+  // Pre-filter on the real requirement and cost so a long candidate list costs no tile scans.
+  if(!f||has(k)||!f.requires(near,s))continue;
+  if(Object.entries(f.cost).some(([key,v])=>(Number(s[key])||0)<v))continue;
+  if(buildFacility(s.id,k,near).ok){chosen=k;break;}
+ }
  if(!chosen)return;
- const result=buildFacility(s.id,chosen);if(!result.ok)return;
  const b=s.businesses[s.businesses.length-1];b.autonomous=true;
  if(chosen==='granary')s.granaryCapacity=(s.granaryCapacity||pop*450)+pop*15;
  if(chosen==='housing')s.housingCapacity=(s.housingCapacity||pop)+Math.max(4,Math.ceil(pop*.2));
@@ -392,12 +417,31 @@ function simulateDay(){
   s.foodPressureDays=s.food<pop*90||isFoodShort?(s.foodPressureDays||0)+1:Math.max(0,(s.foodPressureDays||0)-1);
   if(w.day%30===0&&pop>=8){
    const workers=alive.filter(p=>isWorkingAge(p));
+   // Woodcutting is limited by what the stand can regrow, not by how many hands are free.
+   // When the nearby woodland can no longer carry this many loggers, the surplus is put back
+   // to farming, mining or workshop work: the forest recovers, and the settlement settles at
+   // the level its woodland sustains instead of cutting itself bare.
+   const woodlandTiles=nearby.filter(t=>t.terrain==='forest');
+   // Judged on what the stand can yield indefinitely, which is its regrowth at half its
+   // carrying capacity, not on the regrowth of a stand currently thinned or overgrown.
+   const peakRegrowth=woodlandTiles.reduce((a,t)=>{const cap=20+t.moist*20;return a+.010*((cap/2)+2)*.5},0);
+   const sustainableLoggers=Math.max(1,Math.floor(peakRegrowth/.28));
+   if(s.loggers>sustainableLoggers){
+    const spare=alive.filter(p=>p.occupation==='logger').slice(0,s.loggers-sustainableLoggers);
+    const alt=facilityCount(s,'mine')>0&&nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'))&&s.miners<Math.max(2,Math.floor(pop*.06))?'miner':facilityCount(s,'craft')>0&&s.craftspeople<Math.max(2,Math.floor(pop*.12))?'craftsperson':'farmer';
+    for(const l of spare)l.occupation=alt;
+    s.loggers=alive.filter(p=>p.occupation==='logger').length;s.miners=alive.filter(p=>p.occupation==='miner').length;s.craftspeople=alive.filter(p=>p.occupation==='craftsperson').length;s.farmers=alive.filter(p=>p.occupation==='farmer').length;
+    if(spare.length&&w.day%180===0)log('settlement',`LABOUR SHIFT: ${s.name} moves ${spare.length} woodcutter${spare.length===1?'':'s'} to ${alt==='miner'?'mining':alt==='craftsperson'?'workshop work':'farming'}; the nearby woodland sustains ${sustainableLoggers} cutter${sustainableLoggers===1?'':'s'} indefinitely.`);
+   }
    // Industry cannot bootstrap if every worker is waiting for the food-surplus timer.
    // Resource-rich settlements may staff the first missing production role while reserves are safe.
    if(s.food>=pop*45){
     const oreSite=nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));
     const forestSite=nearby.some(t=>t.forest||(t.treeStock||0)>3);
-    const roleNeeded=oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
+    // A settlement short of timber answers that problem first: a woodcutter is worth more
+    // than another miner while the hearths are cold.
+    const roleNeeded=(s.timberCrisisDays||0)>0&&forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(1,Math.floor(pop*.06))?'logger':
+      oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
       forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(2,Math.floor(pop*.04))?'logger':
       facilityCount(s,'charcoal')>0&&forestSite&&facilityCount(s,'logging')===0&&s.loggers<Math.max(2,Math.floor(pop*.05))?'logger':
       (facilityCount(s,'charcoal')>0||facilityCount(s,'smelter')>0)&&s.craftspeople<Math.max(2,Math.floor(pop*.08))?'craftsperson':null;
@@ -429,19 +473,34 @@ function simulateDay(){
   }
   // Logging draws down finite local forest stocks; trees regrow slowly.
   const forest=nearby.filter(t=>t.forest);let forestStock=forest.reduce((a,t)=>a+(t.treeStock||0),0);
-  const loggingActive=facilityCount(s,'logging')>0;const desiredTimber=loggingActive?s.loggers*.18:0,woodProduced=Math.min(desiredTimber,forestStock);let left=woodProduced;
+  const loggingActive=facilityCount(s,'logging')>0;const desiredTimber=loggingActive?s.loggers*.28:0,woodProduced=Math.min(desiredTimber,forestStock);let left=woodProduced;
   for(const t of forest){const take=Math.min(t.treeStock||0,left*(forestStock>0?(t.treeStock||0)/forestStock:0));t.treeStock=Math.max(0,(t.treeStock||0)-take);left-=take}
   s.wood+=woodProduced;s.woodProduced+=woodProduced;dailyProduction.timber=woodProduced;
-  for(const t of forest){t.treeStock=Math.min(45,(t.treeStock||0)+.018*(.5+t.moist));if(t.treeStock<1)t.forest=false;else if(t.treeStock>8&&t.terrain==='forest')t.forest=true}
+  // Regrowth covers cleared woodland, not only the stands still standing. A cut tile keeps
+  // its soil and seed bank, so it recovers toward its own carrying capacity; without this a
+  // settlement could strip its forest to nothing and never see it return. Growth is logistic,
+  // so bare ground recovers fastest and a near-mature stand adds almost nothing. Each tile is
+  // advanced once per day even where two settlements share the same woodland.
+  for(const t of nearby){
+   if(t.terrain!=='forest'||(!t.forest&&t.treeStock===undefined))continue;
+   if(t.regrewDay===w.day)continue;t.regrewDay=w.day;
+   const cap=20+t.moist*20,stock=Math.min(t.treeStock||0,cap);
+   t.treeStock=Math.min(cap,stock+.010*(stock+2)*(1-stock/cap));
+   if(t.treeStock<1)t.forest=false;else if(t.treeStock>8)t.forest=true;
+  }
   const oreTiles=nearby.filter(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));let oreProduced=0;
   for(const t of oreTiles){t.oreStock=t.oreStock===undefined?100:t.oreStock;if(facilityCount(s,'mine')>0&&s.miners>0&&t.oreStock>0){const take=Math.min(t.oreStock,s.miners*.012);t.oreStock-=take;oreProduced+=take}}
   const stoneProduced=facilityCount(s,'mine')>0&&s.miners>0?Math.min(s.miners*.025,nearby.filter(t=>t.resources.includes('stone')).length*.1):0;
   s.ore+=oreProduced;s.stone+=stoneProduced;dailyProduction.ore=oreProduced;dailyProduction.stone=stoneProduced;
   // Prototype 10: lightweight, real-input production chains. Outputs consume actual inventories.
   const craft=Math.max(0,s.craftspeople);
-  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(s.wood,craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
-  const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(s.wood,kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
-  const stoneInput=facilityCount(s,'stonework')>0?Math.min(s.stone,craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
+  // Workshops and kilns must leave a construction reserve untouched. Without one every day's
+  // timber was consumed on the day it was cut and no settlement could ever bank the 100 wood a
+  // timber yard or market costs, so the industrial economy never assembled itself.
+  const timberReserve=Math.max(25,pop*.5);
+  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(Math.max(0,s.wood-timberReserve),craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
+  const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
+  const stoneInput=facilityCount(s,'stonework')>0?Math.min(Math.max(0,s.stone-Math.max(15,pop*.4)),craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
   const smeltOre=facilityCount(s,'smelter')>0?Math.min(s.ore,craft*.009):0,smeltFuel=Math.min(s.charcoal||0,smeltOre*.8);const smelt=Math.min(smeltOre,smeltFuel/0.8);s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+dailyProduction.metalBars;
   const toolMetal=facilityCount(s,'blacksmith')>0?Math.min(s.metalBars,craft*.004):0,toolPlanks=Math.min(s.planks,toolMetal*.5);const toolMade=Math.min(toolMetal,toolPlanks*2);s.metalBars-=toolMade;s.planks-=toolMade*.5;dailyProduction.tools=toolMade*.7;s.tools=(s.tools||0)+dailyProduction.tools;
   const furniturePlanks=facilityCount(s,'furniture')>0?Math.min(s.planks,craft*.012):0;s.planks-=furniturePlanks;dailyProduction.furniture=furniturePlanks*.8;s.furniture=(s.furniture||0)+dailyProduction.furniture;
@@ -456,6 +515,31 @@ function simulateDay(){
   const marketActive=facilityCount(s,'market')>0;const furnitureNeed=Math.min(houseCount*10-s.houseFurniture,houseCount*12/365);
   const furnitureBought=marketActive?Math.min(Math.max(0,s.furniture||0),furnitureNeed):0;s.furniture=Math.max(0,(s.furniture||0)-furnitureBought);s.houseFurniture+=furnitureBought;s.furnitureBoughtTotal=(s.furnitureBoughtTotal||0)+furnitureBought;
   if(woodUsed+0.001<woodNeed&&pop>0&&w.day%7===0)log('trade',`${s.name} lacks enough timber for household fuel and workshop demand.`);
+  // Timber is renewable but finite locally. When homes and workshops cannot get enough, the
+  // settlement first bids harder for it through the barter market (scarcity prices rise from
+  // the empty store), then regresses: cold households lose health, and unhealthy households
+  // stop having children. The nearby woodland recovers meanwhile, and once supply is secure
+  // again the settlement settles onto whatever its forest can sustainably yield.
+  const timberShortfall=woodNeed>0?Math.max(0,1-woodUsed/woodNeed):0;
+  if(pop>0&&timberShortfall>.1){
+   // A settlement short of timber is not settled into its woodland, however brief the shortage.
+   s.settledIntoStagnation=false;
+   // Capped so the counter measures a lasting crisis rather than accumulating without limit;
+   // a settlement that recovers clears its decline within a couple of years.
+   s.timberCrisisDays=Math.min(400,(s.timberCrisisDays||0)+1);
+   if(timberShortfall>.2)for(const person of alive)person.health=Math.max(0,person.health-.45*timberShortfall);
+   if(s.timberCrisisDays===45)log('trade',`TIMBER CRISIS: ${s.name} can no longer heat its homes or supply its workshops from local woodland. ${pop} residents; ${Math.floor(s.wood)} timber in store, ${Math.floor(nearby.reduce((a,t)=>a+(t.terrain==='forest'?(t.treeStock||0):0),0))} standing nearby.`);
+   if(s.timberCrisisDays>=120&&!s.timberRegressing){s.timberRegressing=true;s.regressionDay=w.day;s.history.push(`Day ${w.day}: entered a timber-led decline after ${s.timberCrisisDays} days without enough fuel and building wood.`);log('settlement',`DECLINE — ${s.name} has gone ${s.timberCrisisDays} days without adequate timber. Households are cold, births have stopped, and residents are looking to better-supplied communities. Population: ${pop}.`)}
+  }else{
+   s.timberCrisisDays=Math.max(0,(s.timberCrisisDays||0)-2);
+   if(s.timberCrisisDays===0){
+    if(s.timberRegressing){s.timberRegressing=false;if(s.stagnationDay===undefined){s.stagnationDay=w.day;s.history.push(`Day ${w.day}: fuel and building wood are secure again; the settlement settles at the level its woodland can sustain.`);log('settlement',`SUSTAINED — ${s.name} has come through its timber decline and settled at ${pop} residents, living within what the woodland nearby can regrow.`)}else{s.history.push(`Day ${w.day}: timber supply recovered again; the settlement holds at ${pop} residents.`)}}
+    // Settled describes the settlement now: a secure supply, in a place it has lived through a decline.
+    if(s.stagnationDay!==undefined)s.settledIntoStagnation=true;
+   }
+  }
+  // Standing timber nearby, for the settlement panel.
+  s.woodlandStock=nearby.reduce((a,t)=>a+(t.terrain==='forest'?(t.treeStock||0):0),0);
   if(pop>0){const comfort=(fuelUsed/Math.max(.001,fuelNeed))*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(fuelUsed>0&&w.day%30===0)log('food',`${s.name}'s households consume ${fuelUsed.toFixed(2)} charcoal as domestic fuel; household comfort improves.`);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
   const workers=alive.filter(p=>isWorkingAge(p)),wages=Math.min(s.coin,workers.length*.035);s.coin-=wages;
   for(const p of workers)p.wealth+=wages/Math.max(1,workers.length);
@@ -497,6 +581,28 @@ function simulateDay(){
    }else if(target){
     const migrantIndex=s.people.findIndex(p=>p.alive&&!['child','elder'].includes(p.occupation));
     if(migrantIndex>=0){const migrant=s.people.splice(migrantIndex,1)[0];const assessment=migrationProfessionAssessment(target,migrant);migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);s.population--;s.emigrants++;s.netMigration--;s.annualMigration.out++;target.people.push(migrant);target.population++;target.immigrants++;target.netMigration++;target.annualMigration.in++;const me={day:w.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,professionNeeded:assessment.needed,from:s.id,to:target.id,reason:'food shortage and better prospects'};w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(me);s.migrationEvents.push(me);target.migrationEvents.push(me);log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${s.name} for ${target.name}. The profession is ${assessment.needed?'needed and welcomed':'not currently in demand and may strain local resources'}.`)}
+   }
+  }
+  // Timber-led emigration: a settlement that cannot supply fuel or building wood, and has not
+  // been able to buy its way out through the barter market, loses working-age residents to
+  // communities that still have wood to spare. This is what turns over-chopping into a real
+  // decline instead of an unlimited lumberyard.
+  if(w.day%15===0&&(s.timberCrisisDays||0)>=90&&s.population>4){
+   const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&t.wood>t.population*.6&&(t.timberCrisisDays||0)===0).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
+   const target=destinations[0];
+   const idx=s.people.findIndex(p=>p.alive&&isWorkingAge(p)&&p.occupation!=='farmer');
+   const pick=idx>=0?idx:s.people.findIndex(p=>p.alive&&isWorkingAge(p));
+   if(target&&pick>=0){
+    const migrant=s.people.splice(pick,1)[0];const assessment=migrationProfessionAssessment(target,migrant);
+    migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);
+    s.population--;s.emigrants=(s.emigrants||0)+1;s.netMigration=(s.netMigration||0)-1;s.annualMigration=s.annualMigration||{year:Math.ceil(w.day/365),in:0,out:0};s.annualMigration.out++;
+    target.people.push(migrant);target.population++;target.immigrants=(target.immigrants||0)+1;target.netMigration=(target.netMigration||0)+1;target.annualMigration=target.annualMigration||{year:Math.ceil(w.day/365),in:0,out:0};target.annualMigration.in++;
+    s.migrationEvents=s.migrationEvents||[];target.migrationEvents=target.migrationEvents||[];
+    const event={day:w.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,professionNeeded:assessment.needed,from:s.id,to:target.id,reason:'timber shortage and better prospects'};
+    w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(event);s.migrationEvents.push(event);target.migrationEvents.push(event);
+    log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${s.name} for ${target.name}, where timber is more plentiful.`);
+   }else if(!target&&s.timberCrisisDays===90){
+    log('trade',`${s.name} needs timber it cannot buy; no neighbouring community has surplus wood to spare, and residents have nowhere better to go.`);
    }
   }
   s.population=s.people.filter(p=>p.alive).length;
@@ -691,7 +797,7 @@ function renderSettlements(){
    <div class="bar"><span class="${!abandoned&&cover<7?'low':''}" style="width:${abandoned?0:bar}%"></span></div>
    <div class="settlementsection"><div class="sectionlabel">Population</div><div class="popgrid"><div class="popcell"><strong>${pop}</strong><span>Residents</span></div><div class="popcell"><strong>${men}</strong><span>Men</span></div><div class="popcell"><strong>${women}</strong><span>Women</span></div><div class="popcell"><strong>${children}</strong><span>Pre-working age</span></div><div class="popcell"><strong>${elderly}</strong><span>Past work age</span></div><div class="popcell"><strong>${s.housingCapacity||0}</strong><span>Housing cap.</span></div></div></div>
    <div class="settlementsection"><div class="sectionlabel">Workforce</div><div class="jobgrid"><div class="job"><span>🌾</span><strong>${(s.abandoned||pop===0)?0:s.farmers}</strong> Farmers</div><div class="job"><span>🪵</span><strong>${(s.abandoned||pop===0)?0:s.loggers}</strong> Loggers</div><div class="job"><span>⛏️</span><strong>${(s.abandoned||pop===0)?0:s.miners}</strong> Miners</div><div class="job"><span>🔨</span><strong>${(s.abandoned||pop===0)?0:s.craftspeople}</strong> Craftspeople</div><div class="job"><span>🧺</span><strong>${(s.abandoned||pop===0)?0:s.traders}</strong> Traders</div><div class="job"><span>🛡️</span><strong>${(s.abandoned||pop===0)?0:(s.guards||0)}</strong> Guards</div></div></div>
-   ${workshopSection}<div class="settlementsection"><div class="sectionlabel">Production · last simulated day</div><div class="small">Output requires assigned workers, actual inputs and the relevant facility. New facilities must be built with stored materials; depleted deposits can stop production.</div><div class="resgrid">${resource("Food",s.lastProduction?.food||0,Math.max(1,pop*3))}${resource("Timber",s.lastProduction?.timber||0,Math.max(1,(s.loggers||0)*.18))}${resource("Stone",s.lastProduction?.stone||0,Math.max(1,(s.miners||0)*.025))}${resource("Ore",s.lastProduction?.ore||0,Math.max(1,(s.miners||0)*.012))}${resource("Planks",s.lastProduction?.planks||0,Math.max(1,(s.craftspeople||0)*.035))}${resource("Charcoal",s.lastProduction?.charcoal||0,Math.max(1,(s.loggers||0)*.025+(s.craftspeople||0)*.012))}${resource("Cut stone",s.lastProduction?.cutStone||0,Math.max(1,(s.craftspeople||0)*.012))}${resource("Metal bars",s.lastProduction?.metalBars||0,Math.max(1,(s.craftspeople||0)*.009))}${resource("Tools",s.lastProduction?.tools||0,Math.max(1,(s.craftspeople||0)*.004))}${resource("Furniture",s.lastProduction?.furniture||0,Math.max(1,(s.craftspeople||0)*.012))}</div></div>
+   ${workshopSection}<div class="settlementsection"><div class="sectionlabel">Production · last simulated day</div><div class="small">Output requires assigned workers, actual inputs and the relevant facility. New facilities must be built with stored materials; depleted deposits can stop production.</div><div class="resgrid">${resource("Food",s.lastProduction?.food||0,Math.max(1,pop*3))}${resource("Timber",s.lastProduction?.timber||0,Math.max(1,(s.loggers||0)*.28))}${resource("Stone",s.lastProduction?.stone||0,Math.max(1,(s.miners||0)*.025))}${resource("Ore",s.lastProduction?.ore||0,Math.max(1,(s.miners||0)*.012))}${resource("Planks",s.lastProduction?.planks||0,Math.max(1,(s.craftspeople||0)*.035))}${resource("Charcoal",s.lastProduction?.charcoal||0,Math.max(1,(s.loggers||0)*.025+(s.craftspeople||0)*.012))}${resource("Cut stone",s.lastProduction?.cutStone||0,Math.max(1,(s.craftspeople||0)*.012))}${resource("Metal bars",s.lastProduction?.metalBars||0,Math.max(1,(s.craftspeople||0)*.009))}${resource("Tools",s.lastProduction?.tools||0,Math.max(1,(s.craftspeople||0)*.004))}${resource("Furniture",s.lastProduction?.furniture||0,Math.max(1,(s.craftspeople||0)*.012))}</div></div>
    <div class="settlementsection"><div class="sectionlabel">Raw resource stores</div><div class="resgrid">${resource('Food',s.food,s.granaryCapacity||Math.max(25,pop*30))}${resource('Timber',s.wood,s.woodCapacity||Math.max(20,pop*8))}${resource('Stone',s.stone,s.stoneCapacity||Math.max(20,pop*4))}${resource('Ore',s.ore,s.oreCapacity||Math.max(10,pop*2))}</div></div>
    <div class="settlementsection"><div class="sectionlabel">Manufactured goods</div><div class="resgrid">${resource('Planks',s.planks||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Charcoal',s.charcoal||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Cut stone',s.cutStone||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Metal bars',s.metalBars||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Tools',s.tools||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Furniture',s.furniture||0,s.goodsCapacity||Math.max(20,pop*5))}</div></div>
    <div class="settlementsection"><div class="sectionlabel">Economy & population movement</div><div class="settlementmeta">
@@ -706,7 +812,7 @@ function renderSettlements(){
     <div class="economyitem"><span class="econicon">📈</span><strong class="econvalue">${s.stageChanges||0}</strong><span class="econlabel">Development changes</span></div>
     ${abandoned?`<div class="economyitem"><span class="econicon">🏚️</span><strong class="econvalue">${s.abandonedDay||'—'}</strong><span class="econlabel">Abandoned on day</span></div>`:''}
    </div></div>
-   ${!abandoned?`<div class="small">Local investment is autonomous: residents assess resources, workforce, shortages and available materials before attempting construction.</div>`:''}
+   ${!abandoned?`<div class="small">Local investment is autonomous: residents assess resources, workforce, shortages and available materials before attempting construction.</div><div class="small">Standing timber within five tiles: <strong>${Math.floor(s.woodlandStock||0)}</strong> · ${(s.timberCrisisDays||0)>0?`<strong>timber shortage, ${s.timberCrisisDays} days</strong> — the woodland cannot keep up with households and workshops`:(s.settledIntoStagnation?'secure, and the settlement holds at what the woodland can regrow':'sufficient for current household and workshop demand')}</div>`:''}
    <div class="actions"><button class="secondary inspectBtn" data-id="${s.id}">Inspect settlement</button></div>
   </div>`
  }).join('');

@@ -6,3 +6,17 @@ The source includes per-settlement industrial stage-day counters for diagnostics
 
 
 Foundation 13.7 prioritises charcoal as a staple industrial input. Kilns can be staffed by craft workers and some logger labour; smelters are only invested in once a mine and charcoal kiln exist.
+
+## Foundation 13.8 — timber and materials
+Woodland is now a renewable resource rather than a one-way draw. Cleared forest tiles keep their soil and seed bank and regrow toward their own carrying capacity; growth is logistic, so bare ground recovers fastest and a mature stand adds almost nothing. Woodcutters are capped at what the nearby woodland can yield indefinitely, and the surplus is moved back to farming, mining or workshop work, so a settlement settles at the level its forest sustains instead of cutting itself bare.
+
+That ceiling produces the intended slow drama. A settlement that outgrows its woodland runs a timber shortage: homes are cold, births stop, and it bids harder for imported timber through the barter market. If no neighbour has wood to spare, working-age residents emigrate to better-supplied settlements. When the stand recovers the shortage clears and the settlement records that it has settled at what the woodland can regrow.
+
+Two material faults were fixed alongside it. Workshops and kilns used to consume every day's timber on the day it was cut, so no settlement could ever bank the 100 wood a timber yard costs; they now leave a construction reserve. Stored ore now counts toward a smelter, so a settlement that has mined its seam into storage can still build one. Mine investment still requires a live deposit.
+
+Because timber now reaches construction, the industrial chain actually assembles: smelters, smithies, metal bars and tools appear in a long run. Stoneworks likewise leave a reserve so stone can accumulate toward a smelter.
+
+## Foundation 13.9 — seed validation and timber bookkeeping
+The 13.8 timber model was re-measured on three further seeds (ETERNAL-002, ASHEN-42, STORMHOLD-7) at 10, 50 and 100 years. The ceiling holds: every seed keeps most of its woodland, the typical settlement's stand falls less in the second half-century than in the first, and every seed still gains population at every checkpoint. The floor is thin but rare — one settlement per seed ends at 8–15% of its local capacity, still working its wood at a sustainable level. Two ASHEN-42 settlements were generated on ground with no forest tiles at all, so they read 0% throughout: an absence of woodland, not a forest cut bare. The industrial chain is seed-dependent rather than universal: it appears only where a settlement with a live ore seam survives long enough to fund a smelter. ASHEN-42, which starts with two ore towns, built two smelters, a smithy and 5.4 tools; ETERNAL-002's single ore town collapsed to four residents with its ore still in store; STORMHOLD-7 has no ore-bearing settlement at all, so it never mines and never smelts.
+
+Two bookkeeping faults were tidied alongside it. The unused `woodlandSustainablePop` field is gone. `settledIntoStagnation` now means "currently settled" rather than "ever recovered": it is cleared on the first day of a timber shortage and set again once supply is secure after a decline, while SUSTAINED is still announced once per settlement and later recoveries are recorded in that settlement's history only.
