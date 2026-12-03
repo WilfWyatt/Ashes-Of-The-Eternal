@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#171b18">
+<title>Ashes of the Eternal Crown — World Simulator Foundation 13.1 — People & Migration Chronicle</title>
+<style>
+:root{--bg:#171b18;--panel:#242923;--panel2:#2d332b;--ink:#eee6d2;--muted:#b6b09e;--gold:#d9b86c;--line:#4c5144;--green:#81956b;--red:#d88773;--blue:#6fa6c2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30372c 0,#171b18 58%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:1px solid #716744;background:#5a4c2e;color:#fff1cf;padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer;touch-action:manipulation}button.secondary{background:#343b31;border-color:#5a6253;color:var(--ink)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:not-allowed}
+header{padding:17px 15px 12px;border-bottom:1px solid var(--line);background:#151915eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}.kicker{color:var(--gold);font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;font-weight:800}h1{font-family:Georgia,serif;font-size:clamp(1.4rem,5vw,2rem);line-height:1.05;margin:6px 0}.subtitle{color:var(--muted);font-size:.88rem}
+main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}.panel{background:linear-gradient(145deg,#292e27,#20251f);border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:0 8px 22px #0003}h2{font-family:Georgia,serif;font-size:1.22rem;margin:0 0 11px}h3{font-size:1rem;margin:0 0 8px}.small{font-size:.8rem;color:var(--muted);line-height:1.45}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field label{display:block;color:var(--muted);font-size:.77rem;margin-bottom:5px}.field input,.field select{width:100%;min-width:0;background:#151915;color:var(--ink);border:1px solid #606653;border-radius:9px;padding:10px}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.mapwrap{overflow:auto;background:#121612;border:1px solid #505747;border-radius:10px;padding:6px;margin-top:12px}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.mapcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.78rem;margin-top:8px}.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.legend span{display:flex;align-items:center;gap:4px;font-size:.73rem;color:var(--muted)}.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{background:#171b17;border:1px solid #3f473b;border-radius:10px;padding:9px}.stat strong{display:block;font-size:1.2rem;color:var(--gold)}.stat span{font-size:.76rem;color:var(--muted)}.scroll{max-height:330px;overflow:auto}.settlement{padding:13px;background:#171b17;border:1px solid #3c4438;border-radius:12px;margin-bottom:10px;display:grid;gap:11px}.settlementhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.settlementhead strong{display:block;color:var(--gold);font-size:1.08rem;line-height:1.2;margin-bottom:4px}.settlementhead .small{font-size:.76rem}.settlementsection{border-top:1px solid #343c32;padding-top:9px}.sectionlabel{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:7px}.popgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.popcell{background:#222821;border:1px solid #333c31;border-radius:8px;padding:8px}.popcell strong{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}.popcell span{display:block;font-size:.7rem;color:var(--muted)}.jobgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.job{display:flex;align-items:center;gap:7px;font-size:.82rem}.job strong{color:var(--ink);min-width:17px}.resgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}.resrow{min-width:0}.resrowtop{display:flex;justify-content:space-between;gap:6px;font-size:.77rem;margin-bottom:4px}.resrowtop span:first-child{color:var(--ink)}.resrowtop span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}.bar{height:7px;background:#101410;border-radius:99px;overflow:hidden;margin:0}.bar span{display:block;height:100%;background:#81956b;border-radius:99px}.bar span.low{background:#d88773}.settlementmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;font-size:.78rem;color:var(--muted)}.economyitem{display:flex;align-items:center;gap:8px;min-width:0;background:#20251f;border:1px solid #343c32;border-radius:8px;padding:8px}.economyitem .econicon{font-size:1.15rem;flex:0 0 24px;text-align:center}.economyitem .econvalue{font-size:1rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;min-width:20px}.economyitem .econlabel{min-width:0;line-height:1.25}.economyitem .econlabel small{display:block;color:var(--muted);font-size:.68rem;margin-top:2px}@media(max-width:380px){.settlementmeta{grid-template-columns:1fr}.economyitem{padding:7px}}.pill{display:inline-block;font-size:.72rem;border:1px solid #59624e;color:#c6d2b6;padding:5px 8px;border-radius:99px;white-space:nowrap}.pill.warn{border-color:#92614e;color:#f1b5a3;background:#392720}.pill.dead{border-color:#64645b;color:#b6b09e;background:#222520}.buildmenu{border-top:1px solid #343c32;padding-top:9px}.buildmenu summary{cursor:pointer;color:var(--gold);font-weight:800}.buildmenu .jobgrid{margin-top:8px}.buildmenu button{font-size:.78rem;text-align:left;padding:8px}.buildmenu button small{color:var(--muted);font-size:.68rem}.settlement .actions{margin-top:0}.settlement .actions button{width:100%;padding:11px}.logitem{padding:8px 9px;border-left:2px solid #716744;background:#171b17;margin-bottom:7px;font-size:.83rem;line-height:1.4}.logitem strong{color:var(--gold)}.good{color:#a9c58d}.bad{color:#e2a18d}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:7px 10px;font-size:.8rem}.tabs button.active{background:#7b683b}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #3b4338}th{color:var(--muted);font-weight:650}td.num{text-align:right;font-variant-numeric:tabular-nums}footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 14px 24px}
+@media(min-width:850px){main{grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);align-items:start}.mapPanel{grid-row:span 2}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="kicker">Ashes of the Eternal Crown · World Simulator Foundation 13.1</div><h1>The Living Region</h1><div class="subtitle">Living settlements · Autonomous investment · Household demand · Resource balance</div></header>
+<main>
+<section class="panel mapPanel">
+<h2>Generated region</h2>
+<div class="controls">
+<div class="field"><label for="seed">World seed</label><input id="seed" value="ETERNAL-001" maxlength="48"></div>
+<div class="field"><label for="size">Map size</label><select id="size"><option value="48">Small · 48 × 32</option><option value="64" selected>Standard · 64 × 42</option><option value="80">Large · 80 × 52</option><option value="96">Epic · 96 × 63</option></select></div>
+</div>
+<div class="actions"><button id="generate">Generate new world</button><button id="random" class="secondary">Random seed</button><button id="export" class="secondary">Export world data</button><button id="importBtn" class="secondary">Import saved world</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+<div class="mapwrap"><canvas id="map" width="640" height="420"></canvas></div>
+<div class="mapcaption"><span id="seedLabel">Seed</span><span>Tap a settlement marker to inspect it</span></div>
+<div class="legend">
+<span><i class="swatch" style="background:#244f69"></i>Deep water</span><span><i class="swatch" style="background:#477e91"></i>Shallow water</span><span><i class="swatch" style="background:#b8a477"></i>Coast</span><span><i class="swatch" style="background:#78965b"></i>Grassland</span><span><i class="swatch" style="background:#a1a95e"></i>Fertile</span><span><i class="swatch" style="background:#426847"></i>Forest</span><span><i class="swatch" style="background:#7e806e"></i>Hills</span><span><i class="swatch" style="background:#d1d0c3"></i>Mountains</span><span><i class="swatch" style="background:#58c6d6"></i>River</span><span><i class="swatch" style="background:#111411;border:1px solid #7c826f"></i>Settlement marker</span><span><i class="swatch" style="background:#f3d17b"></i>Selected settlement</span>
+</div>
+</section>
+<section class="panel">
+<h2>Simulation controls</h2><p class="small" id="worldProfile"></p>
+<div class="stats" id="stats"></div>
+<div class="actions"><button id="day">Advance 1 day</button><button id="week" class="secondary">Advance 7 days</button><button id="month" class="secondary">Advance 30 days</button><button id="year" class="secondary">Advance 365 days</button><button id="century" class="secondary">Advance 100 years</button><button id="fiveCentury" class="secondary">Advance 500 years</button></div>
+<div class="actions"><button id="auto" class="secondary">Run 30-day test</button><button id="reset" class="secondary">Reset to day 1</button></div>
+<p class="small" id="dayStatus">World has been generated.</p>
+</section>
+<section class="panel">
+<h2>Settlements</h2>
+<div id="settlements" class="scroll"></div>
+</section>
+<section class="panel">
+<h2>Daily event log</h2>
+<div class="tabs"><button class="active" data-filter="births">Births</button><button class="secondary" data-filter="deaths">Deaths</button><button class="secondary" data-filter="emigration">Emigration</button></div>
+<div id="log" class="scroll"></div>
+</section>
+<section class="panel">
+<h2>Regional trade ledger</h2>
+<p class="small">Completed barter exchanges and emergency surplus transfers. No coins are used; all recorded quantities come from real inventories.</p>
+<div class="controls"><div class="field"><label for="tradeFilter">Resource filter</label><select id="tradeFilter"><option value="all">All resources</option><option value="food">Food</option><option value="wood">Timber</option><option value="stone">Stone</option><option value="ore">Ore</option><option value="planks">Planks</option><option value="charcoal">Charcoal</option><option value="cutStone">Cut stone</option><option value="metalBars">Metal bars</option><option value="tools">Tools</option><option value="furniture">Furniture</option></select></div><div class="field"><label for="tradeSettlementFilter">Settlement filter</label><select id="tradeSettlementFilter"><option value="all">All settlements</option></select></div></div>
+<div id="tradeSummary" class="small" style="margin:8px 0"></div><div id="tradeLedger" class="scroll"></div>
+</section>
+<section class="panel">
+<h2>Selected settlement</h2>
+<div id="inspect" class="small">Select a settlement marker on the map or a settlement card.</div>
+</section>
+</main>
+<footer>World Simulator Foundation 13.3 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('2d');
+let world=null, filter='all', selectedId=null;
+const C={deep:'#244f69',shallow:'#477e91',coast:'#b8a477',grass:'#78965b',fertile:'#a1a95e',forest:'#426847',hills:'#7e806e',mountain:'#d1d0c3',peak:'#d7e1dc',river:'#58c6d6',settlement:'#c9a85b'};
+function hashSeed(s){let h=2162>>>0;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),16777619);h^=h>>>13;}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+const RACE_PROFILES={
+ Human:{mature:16,workStart:16,workEnd:62,lifeMin:60,lifeMax:85,fertilityStart:18,fertilityEnd:40,annualRisk:.010},
+ Orc:{mature:12,workStart:12,workEnd:48,lifeMin:40,lifeMax:65,fertilityStart:15,fertilityEnd:34,annualRisk:.016},
+ Halfling:{mature:20,workStart:20,workEnd:72,lifeMin:75,lifeMax:110,fertilityStart:22,fertilityEnd:48,annualRisk:.006},
+ Dwarf:{mature:25,workStart:25,workEnd:125,lifeMin:180,lifeMax:280,fertilityStart:28,fertilityEnd:70,annualRisk:.003},
+ Elf:{mature:35,workStart:35,workEnd:180,lifeMin:300,lifeMax:700,fertilityStart:40,fertilityEnd:100,annualRisk:.0015}
+};
+function raceProfile(race){return RACE_PROFILES[race]||RACE_PROFILES.Human}
+function isWorkingAge(p){const r=raceProfile(p.race);return p.age>=r.workStart&&p.age<=r.workEnd}
+function ageOccupation(p,s,near){
+ if(!p.alive)return p.occupation;
+ const r=raceProfile(p.race);
+ if(p.age<r.workStart){p.occupation='child';return p.occupation}
+ if(p.age>r.workEnd){p.occupation='elder';return p.occupation}
+ if(['child','elder'].includes(p.occupation)||!p.occupation){
+  const hasForest=near.some(t=>t.forest),hasOre=near.some(t=>t.resources.some(x=>x.includes('ore'))),hasStone=near.some(t=>t.resources.includes('stone')),hasFish=near.some(t=>t.terrain==='shallow');
+  const n=Number(String(p.id).replace('person-',''))||1,roll=(n*37)%100;
+  if(roll<48)p.occupation='farmer';
+  else if(hasForest&&roll<60)p.occupation='logger';
+  else if((hasOre||hasStone)&&roll<70)p.occupation='miner';
+  else if(roll<84)p.occupation='craftsperson';
+  else if(hasFish&&roll<89)p.occupation='fisher';
+  else if(roll<93)p.occupation='trader';
+  else p.occupation='labourer';
+ }
+ return p.occupation;
+}
+function smooth(t){return t*t*(3-2*t)}
+function noise(x,y,r,scale){const ix=Math.floor(x/scale),iy=Math.floor(y/scale),fx=smooth(x/scale-ix),fy=smooth(y/scale-iy);const n=(a,b)=>r((a*374761393+b*668265263)>>>0);const a=n(ix,iy),b=n(ix+1,iy),c=n(ix,iy+1),d=n(ix+1,iy+1);return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy}
+function randAt(seed,x,y,k=0){return rng((seed^Math.imul(x+7919,374761393)^Math.imul(y+104729,668265263)^Math.imul(k+1,2246822519))>>>0)()}
+function makeName(r,kind){
+ const sets={
+  human:{a:['Al','Ber','Cor','Dun','Ed','Fen','Gar','Hal','Is','Jon','Kel','Mar','Nor','Os','Per','Row','Sar','Tor','Wil'],b:['a','e','i','o','en','in','or','an','el','ar'],c:['wick','ford','mere','ham','ton','bury','fell','well','stead','bridge','combe','holt','haven','field','watch']},
+  elf:{a:['Ael','Eri','Leth','Mira','Nim','Sael','Thal','Vael','Ysil','Lora','Faen','Iri'],b:['a','ae','ia','iel','iri','eth','ora','wyn'],c:['thiel','loth','riel','wen','dorin','syl','anor','el','ith','ael']},
+  dwarf:{a:['Brom','Dra','Grim','Kha','Mor','Thra','Ulf','Varn','Dur','Bar','Orik','Harn'],b:['a','o','u','ar','or','um'],c:['dun','forge','delve','grun','bar','helm','stone','drak','gar','grim']},
+  orc:{a:['Gor','Krag','Mog','Ruk','Thok','Urg','Varg','Zag','Brak','Drog'],b:['a','o','u','ak','og'],c:['fang','mash','gash','tusk','grom','ruk','nak','thar']},
+  halfling:{a:['Bun','Clem','Daisy','Hob','Merry','Pip','Rosie','Tansy','Willo','Perrin'],b:['a','i','o','ie','en'],c:['foot','burrow','apple','brook','goodbarrel','underhill','meadow']},
+  settlement:{a:['Ash','Barrow','Briar','Crow','Dun','Elder','Fallow','Grey','Hollow','Iron','Kings','Moss','Raven','Stone','Thorn','West','Willow','Wyrm'],b:['','en','er','ing','well','mere','fall','wick'],c:['ford','haven','watch','hollow','bridge','stead','mere','hold','field','wick','market','rest']}
+ };
+ const s=sets[kind]||sets.human;
+ return s.a[Math.floor(r()*s.a.length)]+s.b[Math.floor(r()*s.b.length)]+s.c[Math.floor(r()*s.c.length)];
+}
+function generate(seedText,W){
+ const seed=hashSeed(seedText),r=rng(seed),H=Math.round(W*.65625),tiles=[];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const nx=x/(W-1)*2-1,ny=y/(H-1)*2-1,edge=Math.sqrt(nx*nx*.72+ny*ny*1.05);
+  const e=clamp(.65+(noise(x,y,(a)=>randAt(seed,a,0,1),Math.max(3,W/7))-.5)*.78+(noise(x+17,y+31,a=>randAt(seed,a,0,2),Math.max(2,W/17))-.5)*.48-edge*.5,0,1);
+  const moist=clamp(.5+(noise(x+31,y+73,a=>randAt(seed,a,1,3),Math.max(3,W/6))-.5)*.9,0,1);
+  const soil=clamp(.33+moist*.46+(randAt(seed,x,y,4)-.5)*.4,0,1);
+  tiles.push({x,y,e,moist,soil,terrain:'grass',river:false,forest:false,resources:[],water:false});
+ }
+ const sorted=tiles.map(t=>t.e).sort((a,b)=>a-b),sea=sorted[Math.floor(sorted.length*.18)];
+ for(const t of tiles){
+  if(t.e<sea+.012)t.terrain='deep';else if(t.e<sea+.047)t.terrain='shallow';else if(t.e<sea+.071)t.terrain='coast';else if(t.e>.84)t.terrain='peak';else if(t.e>.74)t.terrain='mountain';else if(t.e>.63)t.terrain='hills';else if(t.moist>.61&&t.soil>.4)t.terrain='forest';else if(t.soil>.63&&t.moist>.43)t.terrain='fertile';else t.terrain='grass';
+ }
+ const at=(x,y)=>x<0||y<0||x>=W||y>=H?null:tiles[y*W+x],land=t=>t&&!['deep','shallow'].includes(t.terrain);
+ // River channels follow a generally downhill path. Fixed source choices make them repeatable.
+ const sources=tiles.filter(t=>t.e>.7&&land(t)).sort((a,b)=>b.e-a.e),want=Math.max(3,Math.floor(W/14));
+ for(let si=0;si<Math.min(want,sources.length);si++){
+  let cur=sources[Math.floor(si*sources.length/Math.min(want,sources.length))],seen=new Set(),steps=0;
+  while(cur&&steps++<W*2&&!seen.has(cur.y*W+cur.x)){
+   seen.add(cur.y*W+cur.x);cur.river=true;if(['deep','shallow'].includes(cur.terrain))break;
+   const ns=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>at(cur.x+dx,cur.y+dy)).filter(Boolean);
+   let next=ns.filter(n=>n.e<cur.e-.002).sort((a,b)=>a.e-b.e)[0];
+   if(!next)next=ns.filter(n=>!seen.has(n.y*W+n.x)).sort((a,b)=>a.e-b.e)[0];
+   cur=next;
+  }
+ }
+ // Resource distributions.
+ for(const t of tiles){
+  if(t.terrain==='forest'&&randAt(seed,t.x,t.y,11)<.87){t.forest=true;t.treeStock=20+t.moist*20;}
+  if(land(t)){
+   if(['mountain','peak'].includes(t.terrain)){if(randAt(seed,t.x,t.y,12)<.38)t.resources.push(randAt(seed,t.x,t.y,13)<.5?'iron ore':'copper ore');if(randAt(seed,t.x,t.y,14)<.24)t.resources.push('stone')}
+   if(t.terrain==='hills'&&randAt(seed,t.x,t.y,15)<.15)t.resources.push('stone');
+   if(t.terrain==='fertile')t.resources.push('fertile soil');
+   if(['grass','fertile'].includes(t.terrain))t.resources.push('grazing');
+   if(t.terrain==='shallow')t.resources.push('fish');
+  }
+ }
+ for(const t of tiles)if(land(t))t.water=!!(t.river||[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{const n=at(t.x+dx,t.y+dy);return n&&(n.river||n.terrain==='shallow')}));
+ // Guarantee minimum resource variety in rocky terrain.
+ for(const ore of ['iron ore','copper ore'])if(!tiles.some(t=>t.resources.includes(ore))){const rock=tiles.filter(t=>land(t)&&['mountain','peak','hills'].includes(t.terrain)).sort((a,b)=>b.e-a.e)[0];if(rock)rock.resources.push(ore)}
+ const candidate=tiles.filter(t=>land(t)&&!['mountain','peak'].includes(t.terrain)&&t.water);
+ for(const t of candidate){let fert=0,food=0,wood=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const n=at(t.x+dx,t.y+dy);if(!n)continue;if(n.terrain==='fertile')fert++;if(['fertile','grass','forest','shallow'].includes(n.terrain))food++;if(n.forest)wood++}t.score=fert*2+food+wood;t.site=fert>=2&&food>=12}
+ const targetSettlements=Math.max(6,Math.floor(W/8));
+ let options=candidate.filter(t=>t.site).sort((a,b)=>b.score-a.score),sites=[];
+ // Spread communities across the map, then relax spacing if suitable land is scarce.
+ for(const t of options){if(sites.every(s=>Math.hypot(s.x-t.x,s.y-t.y)>W*.09))sites.push(t);if(sites.length>=targetSettlements)break}
+ if(sites.length<targetSettlements)for(const t of candidate.slice().sort((a,b)=>b.score-a.score)){if(!sites.includes(t)&&sites.every(s=>Math.hypot(s.x-t.x,s.y-t.y)>W*.055))sites.push(t);if(sites.length>=targetSettlements)break}
+ if(sites.length<targetSettlements)for(const t of candidate.slice().sort((a,b)=>b.score-a.score)){if(!sites.includes(t)&&sites.every(s=>Math.hypot(s.x-t.x,s.y-t.y)>3.5))sites.push(t);if(sites.length>=targetSettlements)break}
+ const cultures=['Vale Folk','Greenveil Kin','Stonehall Clans','Redfen Clans','Hearthlings'];
+ const races=['Human','Elf','Dwarf','Orc','Halfling'];
+ const settlements=sites.map((t,i)=>{
+  const sr=rng((seed^Math.imul(t.x+11,73856093)^Math.imul(t.y+19,19349663))>>>0),kind=i===0?'village':(i%4===3?'town':'hamlet');
+  const culture=cultures[Math.floor(sr()*cultures.length)],race=races[Math.floor(sr()*races.length)];
+  const name=makeName(sr,'settlement')+(kind==='town'?'': '');
+  const population=kind==='town'?Math.floor(70+sr()*45):kind==='village'?Math.floor(35+sr()*38):Math.floor(16+sr()*25);
+  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.round(population*.25),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
+ });
+ // Make names unique inside the world.
+ const used=new Set();for(const s of settlements){let base=s.name,n=2;while(used.has(s.name.toLowerCase()))s.name=base+' '+n++;used.add(s.name.toLowerCase())}
+ // Generate individuals and households, with essential labour weighted by local geography.
+ const firstNames={Human:'human',Elf:'elf',Dwarf:'dwarf',Orc:'orc',Halfling:'halfling'};
+ const occupations=['farmer','farmer','farmer','farmer','farmer','logger','miner','craftsperson','craftsperson','trader','guard','labourer','healer','fisher'];
+ let personId=0;
+ for(const s of settlements){
+  const local=at(s.x,s.y),near=tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
+  const hasForest=near.some(t=>t.forest),hasOre=near.some(t=>t.resources.some(x=>x.includes('ore'))),hasFish=near.some(t=>t.terrain==='shallow');
+  s.housing=Math.ceil(s.population/3);
+  s.housingCapacity=s.population+Math.max(4,Math.ceil(s.population*.16));
+  s.granaryCapacity=Math.max(180,s.population*450);s.goodsCapacity=Math.max(20,s.population*5);
+  s.woodCapacity=Math.max(25,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);
+  s.births=0;s.naturalDeaths=0;s.foodSpoiled=0;s.foundedDay=1;s.annualFoodLedger={year:1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.abandoned=false;s.foodWasted=0;s.woodUsed=0;s.woodProduced=0;s.immigrants=0;s.emigrants=0;s.netMigration=0;s.migrationEvents=[];s.annualMigration={year:1,in:0,out:0};s.migrationHistory=[];
+  for(let i=0;i<s.population;i++){
+   const pr=rng((seed^Math.imul(s.x+1,1597334677)^Math.imul(s.y+1,3812015801)^Math.imul(i+1,958282003))>>>0);
+   const race=pr()<.68?s.dominantRace:races[Math.floor(pr()*races.length)];
+   const name=makeName(pr,firstNames[race]),surname=makeName(pr,race==='Dwarf'?'dwarf':race==='Elf'?'elf':'human');
+   const profile=raceProfile(race);const age=Math.floor(pr()*Math.min(profile.lifeMax*.55,100)),gender=pr()<.5?'woman':'man';
+   const dependant=age<profile.workStart||age>profile.workEnd;
+   let occupation;
+   if(dependant)occupation=age<profile.workStart?'child':'elder';
+   else {
+    const roll=i%14;
+    if(roll<7)occupation='farmer';
+    else if(roll===7)occupation=hasForest?'logger':'labourer';
+    else if(roll===8)occupation=hasOre?'miner':'labourer';
+    else if(roll<11)occupation='craftsperson';
+    else if(roll===11)occupation='trader';
+    else if(roll===12)occupation='guard';
+    else if(roll===13&&hasFish)occupation='fisher';
+    else occupation='labourer';
+   }
+   const p={id:'person-'+(++personId),name:name+' '+surname,race,age,ageDays:age*365+Math.floor(pr()*365),gender,occupation,alive:true,household:Math.floor(i/3),wealth:Math.floor(pr()*18),health:100,needs:{food:1},relationships:[],home:s.id,goal:pr()<.25?'save money':pr()<.5?'support family':pr()<.75?'improve standing':'stay safe'};
+   s.people.push(p);
+   if(dependant)s.dependants++;
+   s[({farmer:'farmers',logger:'loggers',miner:'miners',craftsperson:'craftspeople',trader:'traders',guard:'guards'})[occupation]||'craftspeople']++;
+  }
+  s.fields=Math.max(2,Math.round(s.farmers*.65));
+  // Businesses must match the settlement's local resource base. Missing inputs
+  // are obtained through trade; do not invent a timber industry without woodland.
+  s.businesses=[{name:'Common Granary',kind:'storage'},{name:'Market Stalls',kind:'market'}];
+  if(hasForest)s.businesses.push({name:'Timber Yard',kind:'logging'});
+  if(hasOre)s.businesses.push({name:'Local Mine',kind:'mine'});
+  const hasStone=near.some(t=>t.resources.includes('stone'));
+  if(hasStone)s.businesses.push({name:'Stoneworks',kind:'stonework'});
+  if(hasForest||hasOre||hasStone)s.businesses.push({name:'Workshop',kind:'craft'});
+  s.history.push(`Founded as a ${s.kind}; local strengths include ${local.terrain==='fertile'?'fertile soil':hasForest?'woodland':hasOre?'mineral prospects':'grazing land'}.`);
+ }
+ const checks=[
+  {name:'Freshwater & viable settlement sites',ok:settlements.length>=3&&settlements.every(s=>at(s.x,s.y).water),detail:`${settlements.length} settlements placed beside freshwater access`},
+  {name:'Food-producing land',ok:tiles.some(t=>t.terrain==='fertile')&&tiles.some(t=>t.resources.includes('grazing')),detail:`${tiles.filter(t=>t.terrain==='fertile').length} fertile tiles and grazing terrain`},
+  {name:'Forest and timber potential',ok:tiles.some(t=>t.forest),detail:`${tiles.filter(t=>t.forest).length} forest tiles`},
+  {name:'Mineral resources',ok:tiles.some(t=>t.resources.includes('iron ore'))&&tiles.some(t=>t.resources.includes('copper ore')),detail:'Iron and copper deposits are present'},
+  {name:'Distinct generated names',ok:new Set(settlements.map(s=>s.name.toLowerCase())).size===settlements.length,detail:'Settlement names are unique in this world'},
+  {name:'Generated population',ok:settlements.every(s=>s.people.length===s.population),detail:`${settlements.reduce((a,s)=>a+s.population,0)} named individuals generated`},
+  {name:'Connected land mass',ok:connectedLand(tiles,W,H),detail:'Flood-fill checks the dominant traversable land region'}
+ ];
+ return {seedText,seed,W,H,tiles,settlements,checks,day:1,events:[],settlementEvents:[],tradeEvents:[],migrationEvents:[],initial:null,nextPersonId:personId+1,selectedId:settlements[0]?.id||null};
+}
+function connectedLand(tiles,W,H){const land=t=>t&&!['deep','shallow'].includes(t.terrain),start=tiles.find(land);if(!start)return false;const seen=new Set([start.y*W+start.x]),q=[start];for(let i=0;i<q.length;i++){const t=q[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=t.x+dx,y=t.y+dy,idx=y*W+x,n=x>=0&&y>=0&&x<W&&y<H?tiles[idx]:null;if(land(n)&&!seen.has(idx)){seen.add(idx);q.push(n)}}}return seen.size>=tiles.filter(land).length*.7}
+function log(type,text){const event={day:world.day,type,text};world.events.unshift(event);if(world.events.length>250)world.events.length=250;if(type==='settlement'){world.settlementEvents.unshift({...event});if(world.settlementEvents.length>2000)world.settlementEvents.length=2000}}
+function sendSurplusFood(source,amount){
+ if(amount<=0||source.abandoned)return 0;
+ const candidates=world.settlements.filter(t=>t!==source&&!t.abandoned&&t.people.some(p=>p.alive)&&t.food<t.people.filter(p=>p.alive).length*120&&Math.hypot(t.x-source.x,t.y-source.y)<=40).sort((a,b)=>a.food/Math.max(1,a.people.filter(p=>p.alive).length)-b.food/Math.max(1,b.people.filter(p=>p.alive).length));
+ let remaining=amount,moved=0;
+ for(const target of candidates){if(remaining<=0)break;const pop=target.people.filter(p=>p.alive).length,need=Math.max(0,pop*180-target.food),cap=Math.max(0,(target.granaryCapacity||pop*30)-target.food),qty=Math.min(remaining,need,cap,Math.max(150,Math.floor(source.traders||0)*75));if(qty<1)continue;source.food-=qty;target.food+=qty;remaining-=qty;moved+=qty;source.tradeOut+=qty;target.tradeIn+=qty;source.tradeOutBy.food=(source.tradeOutBy.food||0)+qty;target.tradeInBy.food=(target.tradeInBy.food||0)+qty;log('trade',`SURPLUS TRANSFER: ${source.name} sends ${Math.floor(qty)} excess food to ${target.name} before storage overflow. No payment or coins exchanged.`)}
+ return moved;
+}
+function requestEmergencyFood(target){
+ if(target.abandoned)return 0;
+ const targetPop=target.people.filter(p=>p.alive).length;
+ if(targetPop<1||target.food>=targetPop*90)return 0;
+ const sources=world.settlements.filter(s=>s!==target&&!s.abandoned&&s.people.some(p=>p.alive)&&Math.hypot(s.x-target.x,s.y-target.y)<=40)
+  .map(s=>({s,pop:s.people.filter(p=>p.alive).length}))
+  .filter(x=>x.s.food>x.pop*6&&x.s.traders>0)
+  .sort((a,b)=>Math.hypot(a.s.x-target.x,a.s.y-target.y)-Math.hypot(b.s.x-target.x,b.s.y-target.y));
+ let moved=0;
+ for(const {s,pop} of sources){
+  if(target.food>=targetPop*120)break;
+  const reserve=pop*100,capacity=Math.max(0,(target.granaryCapacity||targetPop*450)-target.food);
+  const qty=Math.floor(Math.min(s.food-reserve,targetPop*30-target.food,capacity,Math.max(150,s.traders*75)));
+  if(qty<1)continue;
+  s.food-=qty;target.food+=qty;moved+=qty;
+  s.tradeOut=(s.tradeOut||0)+qty;target.tradeIn=(target.tradeIn||0)+qty;
+  s.tradeOutBy=s.tradeOutBy||{};target.tradeInBy=target.tradeInBy||{};
+  s.tradeOutBy.food=(s.tradeOutBy.food||0)+qty;target.tradeInBy.food=(target.tradeInBy.food||0)+qty;
+  log('trade',`EMERGENCY FOOD SHIPMENT: ${s.name} sends ${qty} food to ${target.name} to reduce a food crisis. The shipment comes from real stores; no food is created.`);
+ }
+ return moved;
+}
+const FACILITIES={
+ logging:{icon:'🪵',label:'Timber yards',name:'Timber Yard',cost:{wood:100},requires:t=>t.some(x=>x.forest||x.treeStock>3),reason:'nearby woodland'},
+ mine:{icon:'⛏️',label:'Mines',name:'Mine',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')&&(x.oreStock===undefined||x.oreStock>0)),reason:'an undepleted ore deposit'},
+ stonework:{icon:'🪨',label:'Stoneworks',name:'Stoneworks',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.includes('stone')),reason:'nearby stone'},
+ craft:{icon:'🔨',label:'Workshops',name:'Workshop',cost:{wood:50},requires:t=>t.some(x=>x.forest||x.resources.includes('stone')||x.resources.some(r=>r.includes('ore'))),reason:'nearby industrial resources'},
+ smelter:{icon:'🔥',label:'Smelters',name:'Smelter',cost:{stone:100},requires:t=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')),reason:'an ore deposit'},
+ blacksmith:{icon:'⚒️',label:'Smithies',name:'Smithy',cost:{stone:75,metalBars:5},requires:t=>true,reason:'a workshop and metalworking inputs'},
+ furniture:{icon:'🪑',label:'Furniture workshops',name:'Furniture Workshop',cost:{wood:50},requires:t=>true,reason:'a workshop and planks'},
+ charcoal:{icon:'⚫',label:'Charcoal kilns',name:'Charcoal Kiln',cost:{wood:6,stone:3},requires:t=>t.some(x=>x.forest||x.treeStock>3),reason:'nearby woodland'},
+ granary:{icon:'🌾',label:'Granaries',name:'Granary',cost:{wood:50},requires:t=>true,reason:'available building materials'},
+ market:{icon:'🏪',label:'Markets',name:'Market',cost:{wood:75},requires:t=>true,reason:'available building materials'},
+ housing:{icon:'🏠',label:'Homes',name:'House',cost:{wood:50},requires:t=>true,reason:'available building materials'}
+};
+function nearbyTiles(s){return world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5)}
+function facilityCount(s,kind){return (s.businesses||[]).filter(b=>b.kind===kind).length}
+function buildFacility(settlementId,kind){
+ const s=world.settlements.find(x=>x.id===settlementId),f=FACILITIES[kind];
+ if(!s||!f||s.abandoned||!s.people.some(p=>p.alive))return {ok:false,reason:'The settlement is abandoned or unavailable.'};
+ const near=nearbyTiles(s);if(!f.requires(near))return {ok:false,reason:`Cannot build ${f.name}: this site lacks ${f.reason}.`};
+ if(facilityCount(s,kind)>=1)return {ok:false,reason:`${s.name} already has a ${f.name}.`};
+ const missing=Object.entries(f.cost).filter(([k,v])=>(Number(s[k])||0)<v);
+ if(missing.length)return {ok:false,reason:`Cannot build ${f.name}; needs ${missing.map(([k,v])=>`${v} ${k}, has ${Math.floor(s[k]||0)}`).join(', ')}.`};
+ for(const [k,v] of Object.entries(f.cost))s[k]-=v;
+ s.businesses=s.businesses||[];s.businesses.push({id:`building-${s.id}-${kind}-${world.day}`,name:f.name,kind,constructedDay:world.day,constructionCost:{...f.cost},operational:true});
+ s.history.push(`Day ${world.day}: constructed ${f.name}; materials consumed: ${Object.entries(f.cost).map(([k,v])=>`${v} ${k}`).join(', ')}.`);
+ log('trade',`CONSTRUCTION: ${s.name} built a ${f.name}. Materials consumed: ${Object.entries(f.cost).map(([k,v])=>`${v} ${k}`).join(', ')}.`);
+ return {ok:true,reason:`Built ${f.name}. Construction materials were deducted from storage.`};
+}
+function autonomousInvestment(s,near){
+ if(s.abandoned||s.people.filter(p=>p.alive).length<5||world.day%15!==0)return;
+ const pop=s.people.filter(p=>p.alive).length,alive=s.people.filter(p=>p.alive),craft=alive.filter(p=>p.occupation==='craftsperson').length,farmers=alive.filter(p=>p.occupation==='farmer').length,loggers=alive.filter(p=>p.occupation==='logger').length,miners=alive.filter(p=>p.occupation==='miner').length;
+ const has=k=>facilityCount(s,k)>0,forest=near.some(t=>t.forest||t.treeStock>3),ore=near.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore')&&(t.oreStock===undefined||t.oreStock>0)),stone=near.some(t=>t.resources.includes('stone'));
+ // Priority reflects survival and bottlenecks. Resource-rich settlements build an
+ // industrial chain in dependency order instead of spending every surplus on markets.
+ const choices=[];
+ if(forest&&loggers>0&&!has('logging'))choices.push('logging');
+ // A viable ore-and-wood site gets first refusal on its industrial prerequisites.
+ if(pop>=80&&ore&&forest&&!has('logging')&&s.wood>=100)choices.push('logging');
+ if(pop>=80&&ore&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ if(pop>=12&&!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
+ // Do not let routine civic investment continually outrank the industrial chain.
+ if(pop>=8&&!has('market')&&s.wood>=75)choices.push('market');
+ if(farmers>0&&has('market')&&!has('granary')&&(s.foodSpoiled>0||s.foodWasted>0||s.food<pop*8))choices.push('granary');
+ if(forest&&craft>0&&has('logging')&&!has('craft')&&s.wood>=10&&s.stone>=4)choices.push('craft');
+ if(!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
+ // Build the mine before requiring miners; workers can only be assigned once it exists.
+ if(ore&&pop>=12&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ if(stone&&has('mine')&&!has('stonework')&&s.wood>=5&&s.stone>=8)choices.push('stonework');
+ // Smelter construction costs 100 stone; the old 12-stone gate silently failed at build time.
+ if(ore&&has('mine')&&has('charcoal')&&!has('smelter')&&s.stone>=100)choices.push('smelter');
+ // Smithy costs 75 stone and 5 metal bars: require the real cost, not unrelated planks.
+ if(has('smelter')&&!has('blacksmith')&&s.stone>=75&&s.metalBars>=5)choices.push('blacksmith');
+ if(craft>0&&has('craft')&&!has('furniture')&&s.wood>=50)choices.push('furniture');
+ if(craft>0&&has('craft')&&pop>s.housingCapacity-1&&s.wood>=10&&s.planks>=4)choices.push('housing');
+ // Keep a small food reserve before non-essential investment.
+ const industrial=['mine','charcoal','smelter','blacksmith','stonework','craft'];
+ const chosen=choices.find(k=>['logging','mine','granary'].includes(k)||(industrial.includes(k)?s.food>=pop*30:s.food>=pop*2));
+ if(!chosen)return;
+ const result=buildFacility(s.id,chosen);if(!result.ok)return;
+ const b=s.businesses[s.businesses.length-1];b.autonomous=true;
+ if(chosen==='granary')s.granaryCapacity=(s.granaryCapacity||pop*450)+pop*15;
+ if(chosen==='housing')s.housingCapacity=(s.housingCapacity||pop)+Math.max(4,Math.ceil(pop*.2));
+ log('settlement',`LOCAL INVESTMENT: ${s.name}'s residents chose to build ${FACILITIES[chosen].name} because local conditions and available materials made it a priority.`);
+}
+function migrationProfessionAssessment(target,person){const alive=target.people.filter(p=>p.alive),job=person.occupation||'resident',same=alive.filter(p=>p.occupation===job).length;let needed=false;if(job==='farmer')needed=same<Math.max(3,alive.length*.24);else if(job==='logger')needed=nearbyTiles(target).some(t=>t.forest)&&same<Math.max(2,alive.length*.10);else if(job==='miner')needed=nearbyTiles(target).some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'))&&same<Math.max(2,alive.length*.08);else if(job==='craftsperson')needed=same<Math.max(2,alive.length*.12);else if(job==='trader')needed=same<Math.max(1,alive.length*.06);else needed=same<Math.max(2,alive.length*.08);return {needed,job,same};}
+// Cached local neighbourhoods keep long world-history runs from rescanning every tile for every settlement every day.
+const neighbourhoodCache=new Map();
+function nearbyTilesFor(s,radius=5){
+ const key=`${world.W}x${world.H}:${s.x},${s.y}:r${radius}`;
+ if(neighbourhoodCache.has(key))return neighbourhoodCache.get(key);
+ const out=[];for(let y=Math.max(0,s.y-radius);y<=Math.min(world.H-1,s.y+radius);y++)for(let x=Math.max(0,s.x-radius);x<=Math.min(world.W-1,s.x+radius);x++){
+  if(Math.hypot(x-s.x,y-s.y)<=radius)out.push(world.tiles[y*world.W+x]);
+ }
+ neighbourhoodCache.set(key,out);return out;
+}
+function simulateDay(){
+ const w=world;w.day++;
+ const seasonDay=w.day%90,harvestWindow=seasonDay>=60&&seasonDay<80;
+ for(const s of w.settlements){
+  if(s.abandoned){s.lastProduction={food:0,timber:0,stone:0,ore:0,planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0};s.farmers=s.loggers=s.miners=s.craftspeople=s.traders=s.guards=0;continue;}
+  let alive=s.people.filter(p=>p.alive),pop=alive.length;
+  s.foodWastedToday=0;
+  s.population=pop;
+  const local=w.tiles[s.y*w.W+s.x],fertility=local.soil;
+  const nearby=nearbyTilesFor(s,5);
+  autonomousInvestment(s,nearby);
+  // Age transitions are race-specific. Children enter work when they reach their culture's working age.
+  for(const p of alive)ageOccupation(p,s,nearby);
+  alive=s.people.filter(p=>p.alive);pop=alive.length;s.population=pop;
+  requestEmergencyFood(s);
+  s.farmers=alive.filter(p=>p.occupation==='farmer').length;
+  s.loggers=alive.filter(p=>p.occupation==='logger').length;
+  s.miners=alive.filter(p=>p.occupation==='miner').length;
+  s.craftspeople=alive.filter(p=>p.occupation==='craftsperson').length;
+  s.traders=alive.filter(p=>p.occupation==='trader').length;
+  s.guards=alive.filter(p=>p.occupation==='guard').length;
+  const expectedAnnualPerField=34*20*(365/90)*(.72+fertility*.5);
+  const foodTargetFields=Math.ceil(pop*1150/Math.max(1,expectedAnnualPerField));
+  // Food security comes before non-essential production: use a larger harvest buffer and
+  // allow food pressure to pull more working-age residents into farming over time.
+  const minimumFoodFarmers=pop>0?Math.min(alive.filter(p=>isWorkingAge(p)).length,Math.max(1,Math.ceil(pop*.30))):0;
+  if(pop>0&&s.food<pop*120&&s.farmers<minimumFoodFarmers){
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation));
+   if(spare)spare.occupation='farmer';
+  }
+  s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
+  s.fields=Math.min(Math.max(0,Math.round(s.farmers*1.0)),Math.max(0,foodTargetFields));
+  const foodCap=Math.max(180,pop*450),woodCap=Math.max(20,pop*8);
+  if(seasonDay===60){s.currentHarvestQuality=.65+randAt(w.seed,s.x,s.y,Math.floor(w.day/90)+80)*.70;if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)}
+  const harvestQuality=s.currentHarvestQuality||1;
+  const farmOutput=harvestWindow?s.fields*34*(.72+fertility*.5)*harvestQuality:0;
+  const dailyProduction={food:farmOutput,timber:0,stone:0,ore:0,planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0};
+  s.industrialDays=s.industrialDays||{mine:0,charcoal:0,smelter:0,metalBars:0,smithy:0};
+  if(facilityCount(s,'mine')>0)s.industrialDays.mine++;if(facilityCount(s,'charcoal')>0)s.industrialDays.charcoal++;if(facilityCount(s,'smelter')>0)s.industrialDays.smelter++;if((s.metalBars||0)>0||dailyProduction.metalBars>0)s.industrialDays.metalBars++;if(facilityCount(s,'blacksmith')>0)s.industrialDays.smithy++;
+  s.food+=farmOutput;s.foodProducedTotal=(s.foodProducedTotal||0)+farmOutput;s.annualFoodLedger=s.annualFoodLedger||{year:Math.ceil(w.day/365),produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualFoodLedger.produced+=farmOutput;
+  const wildFoodPotential=nearby.filter(t=>['forest','grass','fertile'].includes(t.terrain)).length;
+  const fishingPotential=nearby.filter(t=>t.terrain==='shallow').length;
+  const wildFood=Math.min(pop*.012,wildFoodPotential*.012)+Math.min(alive.filter(p=>p.occupation==='fisher').length*.12,fishingPotential*.02);s.food+=wildFood;s.foodProducedTotal=(s.foodProducedTotal||0)+wildFood;s.annualFoodLedger.produced+=wildFood;
+  if(s.food>pop*120)sendSurplusFood(s,s.food-pop*120);
+  if(s.food>foodCap){const excess=s.food-foodCap;const moved=sendSurplusFood(s,excess);s.foodWastedToday+=Math.max(0,excess-moved);s.foodWasted+=Math.max(0,excess-moved);s.food=Math.min(s.food,foodCap)}
+  const spoiled=s.food*(1-Math.pow(.90,1/365));s.food-=spoiled;s.annualFoodLedger.spoiled+=spoiled;s.foodSpoiled+=spoiled;s.foodSpoiledTotal=(s.foodSpoiledTotal||0)+spoiled;
+  const foodNeed=pop*2,foodUsed=Math.min(s.food,foodNeed);s.food-=foodUsed;s.annualFoodLedger.consumed+=foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+foodUsed;
+  const isFoodShort=(foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
+  if(isFoodShort){
+   s.foodShortageDays++;const deficit=foodNeed-foodUsed;
+   for(const p of alive)p.health=Math.max(0,p.health-(deficit/Math.max(1,pop))*4.5);
+   if(s.foodShortageDays===1||s.foodShortageDays%7===0)log('food',`${s.name} has a food shortage on day ${w.day}; ${Math.floor(s.food)} food units remain.`);
+   for(const p of alive){if(p.health<=0&&p.alive){p.alive=false;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;log('people',`${p.name} of ${s.name} has died after prolonged food deprivation — cause: starvation.`)}
+   }
+  }else{s.foodShortageDays=Math.max(0,s.foodShortageDays-1);for(const p of alive)p.health=Math.min(100,p.health+.12)}
+  // Adaptive labour: persistent food surplus releases farmers to viable local work;
+  // food pressure brings workers back. The 90-day reserve prevents reacting to a single bumper harvest.
+  s.foodSurplusDays=s.food>pop*180&&!isFoodShort?(s.foodSurplusDays||0)+1:Math.max(0,(s.foodSurplusDays||0)-2);
+  s.foodPressureDays=s.food<pop*90||isFoodShort?(s.foodPressureDays||0)+1:Math.max(0,(s.foodPressureDays||0)-1);
+  if(w.day%30===0&&pop>=8){
+   const workers=alive.filter(p=>isWorkingAge(p));
+   // Industry cannot bootstrap if every worker is waiting for the food-surplus timer.
+   // Resource-rich settlements may staff the first missing production role while reserves are safe.
+   if(s.food>=pop*45){
+    const oreSite=nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));
+    const forestSite=nearby.some(t=>t.forest||(t.treeStock||0)>3);
+    const roleNeeded=oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
+      forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(2,Math.floor(pop*.04))?'logger':
+      facilityCount(s,'charcoal')>0&&forestSite&&facilityCount(s,'logging')===0&&s.loggers<Math.max(2,Math.floor(pop*.05))?'logger':
+      (facilityCount(s,'charcoal')>0||facilityCount(s,'smelter')>0)&&s.craftspeople<Math.max(2,Math.floor(pop*.08))?'craftsperson':null;
+    if(roleNeeded){const candidate=workers.find(p=>['labourer','trader','guard'].includes(p.occupation))||workers.find(p=>p.occupation==='farmer'&&workers.filter(q=>q.occupation==='farmer').length>Math.max(1,Math.ceil(pop*.30)));if(candidate)candidate.occupation=roleNeeded;}
+    // A kiln must not sit idle awaiting the generic surplus-reallocation timer.
+    if(facilityCount(s,'charcoal')>0&&s.craftspeople<1&&s.loggers<1){const worker=workers.find(p=>['labourer','trader','guard'].includes(p.occupation));if(worker)worker.occupation=forestSite?'logger':'craftsperson';}
+   }
+   if(s.foodPressureDays>=10){
+    const candidate=workers.find(p=>p.occupation==='labourer')||workers.find(p=>['trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&p.occupation!=='farmer');
+    if(candidate){candidate.occupation='farmer';s.farmers++;s.farmersReassigned=(s.farmersReassigned||0)+1;s.foodPressureDays=0;log('settlement',`LABOUR SHIFT: ${s.name} assigns ${candidate.name} to farming because food reserves are under pressure.`)}
+   }else if(s.foodSurplusDays>=45){
+    const hasForest=nearby.some(t=>t.forest||(t.treeStock||0)>3);
+    const hasOre=nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore')&&(t.oreStock===undefined||t.oreStock>0));
+    const hasStone=nearby.some(t=>t.resources.includes('stone'));
+    const active=kind=>facilityCount(s,kind)>0;
+    let target=null;
+    // Staff the industrial chain once it exists and the settlement has sustained food reserves.
+    if(hasOre&&active('mine')&&s.miners<Math.max(2,Math.floor(pop*.06)))target='miner';
+    else if(active('craft')&&s.craftspeople<Math.max(2,Math.floor(pop*.12)))target='craftsperson';
+    else if(hasForest&&active('logging')&&s.loggers<Math.max(2,Math.floor(pop*.12)))target='logger';
+    else if(active('market')&&s.traders<Math.max(1,Math.floor(pop*.06)))target='trader';
+    else if(hasStone&&active('stonework'))target='craftsperson';
+    else target='labourer';
+    const currentFarmers=workers.filter(p=>p.occupation==='farmer').length;
+    const minFarmers=Math.max(1,Math.ceil(pop*.12));
+    const candidate=workers.find(p=>p.occupation==='farmer');
+    if(candidate&&currentFarmers>minFarmers){candidate.occupation=target;s.farmers=Math.max(0,s.farmers-1);s.farmersReassigned=(s.farmersReassigned||0)+1;if(target==='logger')s.loggers++;else if(target==='craftsperson')s.craftspeople++;else if(target==='miner')s.miners++;else if(target==='trader')s.traders++;s.foodSurplusDays=0;log('settlement',`LABOUR SHIFT: ${s.name} reassigns ${candidate.name} from farming to ${target} after sustained food surplus; reserves are ${Math.floor(s.food)} for ${pop} residents.`)}
+   }
+  }
+  // Logging draws down finite local forest stocks; trees regrow slowly.
+  const forest=nearby.filter(t=>t.forest);let forestStock=forest.reduce((a,t)=>a+(t.treeStock||0),0);
+  const loggingActive=facilityCount(s,'logging')>0;const desiredTimber=loggingActive?s.loggers*.18:0,woodProduced=Math.min(desiredTimber,forestStock);let left=woodProduced;
+  for(const t of forest){const take=Math.min(t.treeStock||0,left*(forestStock>0?(t.treeStock||0)/forestStock:0));t.treeStock=Math.max(0,(t.treeStock||0)-take);left-=take}
+  s.wood+=woodProduced;s.woodProduced+=woodProduced;dailyProduction.timber=woodProduced;
+  for(const t of forest){t.treeStock=Math.min(45,(t.treeStock||0)+.018*(.5+t.moist));if(t.treeStock<1)t.forest=false;else if(t.treeStock>8&&t.terrain==='forest')t.forest=true}
+  const oreTiles=nearby.filter(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));let oreProduced=0;
+  for(const t of oreTiles){t.oreStock=t.oreStock===undefined?100:t.oreStock;if(facilityCount(s,'mine')>0&&s.miners>0&&t.oreStock>0){const take=Math.min(t.oreStock,s.miners*.012);t.oreStock-=take;oreProduced+=take}}
+  const stoneProduced=facilityCount(s,'mine')>0&&s.miners>0?Math.min(s.miners*.025,nearby.filter(t=>t.resources.includes('stone')).length*.1):0;
+  s.ore+=oreProduced;s.stone+=stoneProduced;dailyProduction.ore=oreProduced;dailyProduction.stone=stoneProduced;
+  // Prototype 10: lightweight, real-input production chains. Outputs consume actual inventories.
+  const craft=Math.max(0,s.craftspeople);
+  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(s.wood,craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
+  const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(s.wood,kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
+  const stoneInput=facilityCount(s,'stonework')>0?Math.min(s.stone,craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
+  const smeltOre=facilityCount(s,'smelter')>0?Math.min(s.ore,craft*.009):0,smeltFuel=Math.min(s.charcoal||0,smeltOre*.8);const smelt=Math.min(smeltOre,smeltFuel/0.8);s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+dailyProduction.metalBars;
+  const toolMetal=facilityCount(s,'blacksmith')>0?Math.min(s.metalBars,craft*.004):0,toolPlanks=Math.min(s.planks,toolMetal*.5);const toolMade=Math.min(toolMetal,toolPlanks*2);s.metalBars-=toolMade;s.planks-=toolMade*.5;dailyProduction.tools=toolMade*.7;s.tools=(s.tools||0)+dailyProduction.tools;
+  const furniturePlanks=facilityCount(s,'furniture')>0?Math.min(s.planks,craft*.012):0;s.planks-=furniturePlanks;dailyProduction.furniture=furniturePlanks*.8;s.furniture=(s.furniture||0)+dailyProduction.furniture;
+  s.lastProduction=dailyProduction;
+  const coldSeason=seasonDay<22,woodNeed=pop*(coldSeason?.012:.0075)+s.craftspeople*.012;
+  const woodUsed=Math.min(s.wood,woodNeed);s.wood-=woodUsed;s.woodUsed+=woodUsed;if(s.wood>woodCap)s.wood=woodCap;
+  const fuelNeed=pop*.006, fuelUsed=Math.min(s.charcoal||0,fuelNeed);s.charcoal=Math.max(0,(s.charcoal||0)-fuelUsed);
+  // Household furniture: each house holds at most 10 units. Up to 12 units per house break each year.
+  const houseCount=Math.max(1,Math.ceil(pop/3));s.houseFurniture=Math.min(houseCount*10,Math.max(0,s.houseFurniture||0));
+  const furnitureBroken=Math.min(s.houseFurniture,houseCount*12/365);s.houseFurniture-=furnitureBroken;s.furnitureBrokenTotal=(s.furnitureBrokenTotal||0)+furnitureBroken;
+  // Replacements are bought from local finished-goods stock only when a market exists. No free furniture is created.
+  const marketActive=facilityCount(s,'market')>0;const furnitureNeed=Math.min(houseCount*10-s.houseFurniture,houseCount*12/365);
+  const furnitureBought=marketActive?Math.min(Math.max(0,s.furniture||0),furnitureNeed):0;s.furniture=Math.max(0,(s.furniture||0)-furnitureBought);s.houseFurniture+=furnitureBought;s.furnitureBoughtTotal=(s.furnitureBoughtTotal||0)+furnitureBought;
+  if(woodUsed+0.001<woodNeed&&pop>0&&w.day%7===0)log('trade',`${s.name} lacks enough timber for household fuel and workshop demand.`);
+  if(pop>0){const comfort=(fuelUsed/Math.max(.001,fuelNeed))*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(fuelUsed>0&&w.day%30===0)log('food',`${s.name}'s households consume ${fuelUsed.toFixed(2)} charcoal as domestic fuel; household comfort improves.`);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
+  const workers=alive.filter(p=>isWorkingAge(p)),wages=Math.min(s.coin,workers.length*.035);s.coin-=wages;
+  for(const p of workers)p.wealth+=wages/Math.max(1,workers.length);
+  s.coin+=Math.min(.25,pop*.002);
+  // Births need household partners, healthy adults, food security and spare housing.
+  if(w.day%30===0&&s.food>=pop*20&&pop<s.housingCapacity){
+   const households=new Map();for(const p of alive){if(!households.has(p.household))households.set(p.household,[]);households.get(p.household).push(p)}
+   for(const members of households.values()){
+    if(s.population>=s.housingCapacity)break;
+    const mother=members.find(p=>{const rp=raceProfile(p.race);return p.alive&&p.gender==='woman'&&p.age>=rp.fertilityStart&&p.age<=rp.fertilityEnd&&p.health>=65});
+    const partner=members.find(p=>p.alive&&p!==mother&&mother&&p.gender!==mother.gender&&p.age>=raceProfile(p.race).fertilityStart&&p.age<=raceProfile(p.race).fertilityEnd+15&&p.health>=55);
+    if(mother&&partner&&randAt(w.seed,s.x,s.y,w.day+mother.ageDays)<.025){
+     const race=randAt(w.seed,s.x,s.y,w.day+mother.ageDays+17)<.82?mother.race:['Human','Elf','Dwarf','Orc','Halfling'][Math.floor(randAt(w.seed,s.x,s.y,w.day+mother.ageDays+18)*5)];
+     const first=makeName(rng((w.seed^Math.imul(w.day+1,2654435761)^Math.imul(s.x+3,2246822519))>>>0),({Human:'human',Elf:'elf',Dwarf:'dwarf',Orc:'orc',Halfling:'halfling'})[race]);
+     const surname=mother.name.split(' ').slice(-1)[0];
+     const baby={id:'person-'+(w.nextPersonId++),name:first+' '+surname,race,age:0,ageDays:0,gender:randAt(w.seed,s.x,s.y,w.day+mother.ageDays+19)<.5?'woman':'man',occupation:'child',alive:true,household:mother.household,wealth:0,health:100,needs:{food:1},relationships:[mother.id,partner.id],home:s.id,goal:'grow up safely'};
+     s.people.push(baby);s.population++;s.births++;s.annualFoodLedger.births++;mother.relationships.push(baby.id);partner.relationships.push(baby.id);log('people',`${baby.name} is born in ${s.name}, during a period of relative security.`);
+    }
+   }
+  }
+  for(const p of s.people){if(!p.alive)continue;p.ageDays=(p.ageDays||p.age*365)+1;p.age=Math.floor(p.ageDays/365)}
+  if(w.day%365===0){const year=Math.ceil(w.day/365);s.foodLedgerHistory=s.foodLedgerHistory||[];s.foodLedgerHistory.unshift({...s.annualFoodLedger,year});if(s.foodLedgerHistory.length>500)s.foodLedgerHistory.length=500;s.annualFoodLedger={year:year+1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualMigration={year,in:0,out:0};for(const p of s.people){if(!p.alive)continue;const rp=raceProfile(p.race);if(p.age<rp.lifeMin-12)continue;const excess=Math.max(0,p.age-rp.lifeMin+12);const risk=clamp(rp.annualRisk+excess*excess/(Math.max(1,rp.lifeMax-rp.lifeMin)*Math.max(1,rp.lifeMax-rp.lifeMin))*.24,0,.85);if(p.age>=rp.lifeMax) {p.alive=false;s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: old age.`)}else if(randAt(w.seed,Number(p.id.replace('person-',''))||0,p.age,w.day)<risk){p.alive=false;s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: natural causes.`)}}}
+  if(w.day%15===0&&s.food<Math.max(4,s.population*4)&&s.foodShortageDays>=3){
+   const targets=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&t.food>t.population*5).sort((a,b)=>(b.food/Math.max(1,b.population))-(a.food/Math.max(1,a.population)));
+   const target=targets[0];
+   if(target&&s.population<=8&&s.foodShortageDays>=6){
+    // Severe crisis: spread evacuation across every viable receiving community with spare housing.
+    let moved=0;const destinations=[];
+    for(const destination of targets){
+     while(s.people.some(p=>p.alive)&&destination.population<destination.housingCapacity){
+      const idx=s.people.findIndex(p=>p.alive);if(idx<0)break;
+      const migrant=s.people.splice(idx,1)[0];migrant.home=destination.id;migrant.household=Math.floor(destination.people.length/3);
+      s.population--;s.emigrants++;s.netMigration--;s.annualMigration.out++;destination.people.push(migrant);destination.population++;destination.immigrants++;destination.netMigration++;destination.annualMigration.in++;const assessment=migrationProfessionAssessment(destination,migrant);const me={day:w.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,professionNeeded:assessment.needed,from:s.id,to:destination.id,reason:'emergency evacuation'};w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(me);s.migrationEvents.push(me);destination.migrationEvents.push(me);moved++;
+      if(!destinations.includes(destination.name))destinations.push(destination.name);
+     }
+     if(!s.people.some(p=>p.alive))break;
+    }
+    if(moved)log('people',`EMERGENCY EVACUATION: ${moved} residents leave ${s.name} for ${destinations.join(', ')} after a prolonged food crisis. Each arrival is an existing resident; receiving communities are checked for food and housing capacity.`);
+   }else if(target){
+    const migrantIndex=s.people.findIndex(p=>p.alive&&!['child','elder'].includes(p.occupation));
+    if(migrantIndex>=0){const migrant=s.people.splice(migrantIndex,1)[0];const assessment=migrationProfessionAssessment(target,migrant);migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);s.population--;s.emigrants++;s.netMigration--;s.annualMigration.out++;target.people.push(migrant);target.population++;target.immigrants++;target.netMigration++;target.annualMigration.in++;const me={day:w.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,professionNeeded:assessment.needed,from:s.id,to:target.id,reason:'food shortage and better prospects'};w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(me);s.migrationEvents.push(me);target.migrationEvents.push(me);log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${s.name} for ${target.name}. The profession is ${assessment.needed?'needed and welcomed':'not currently in demand and may strain local resources'}.`)}
+   }
+  }
+  s.population=s.people.filter(p=>p.alive).length;
+  if(s.population===0&&!s.abandoned){s.abandoned=true;s.abandonedDay=w.day;s.history.push(`Abandoned on day ${w.day}; no living residents remain at the site.`);log('settlement',`ABANDONED — ${s.name} has no living residents on day ${w.day}. Its buildings and claim to the land remain in the historical record.`);log('people',`${s.name} has become abandoned; its fields and buildings remain on the map.`);}
+  s.housing=Math.ceil(s.population/3);
+  s.housingCapacity=Math.max(s.housingCapacity,s.population+Math.max(0,Math.ceil(s.initialPopulation*.16)));
+  // Capacity scales with actual population, and any surplus beyond safe storage is lost rather than compounding forever.
+  s.granaryCapacity=Math.max(180,s.population*450);s.woodCapacity=Math.max(20,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);s.goodsCapacity=Math.max(20,s.population*5);
+  if(s.food>s.granaryCapacity){s.foodWasted+=s.food-s.granaryCapacity;s.food=s.granaryCapacity}
+  if(s.wood>s.woodCapacity)s.wood=s.woodCapacity;
+  if(s.stone>s.stoneCapacity)s.stone=s.stoneCapacity;
+  if(s.ore>s.oreCapacity)s.ore=s.oreCapacity;for(const g of ['planks','charcoal','cutStone','metalBars','tools','furniture'])if(s[g]>s.goodsCapacity)s[g]=s.goodsCapacity;
+  if(w.day%30===0){
+   const cover=s.food/Math.max(1,s.population*2);
+   if(cover>20&&s.foodShortageDays===0)log('trade',`${s.name} has comfortable food reserves (${Math.floor(cover)} days at current demand).`);
+   if(s.population<s.initialPopulation*.7&&s.population>0)log('people',`${s.name} has declined to ${s.population} residents from ${s.initialPopulation}.`);
+  }
+ }
+ // Prototype 10: proactive bilateral barter. Markets review every 15 days so food crises do not wait a full month.
+ if(w.day%15===0){
+  const active=w.settlements.filter(s=>s.people.some(p=>p.alive)&&s.traders>0);
+  const defs=[
+   {key:'food',label:'food',stock:'food',base:1,need:p=>p*8,reserve:p=>p*5.5},
+   {key:'wood',label:'timber',stock:'wood',base:1.5,need:p=>p*2,reserve:p=>p*.8},
+   {key:'stone',label:'stone',stock:'stone',base:2,need:p=>p*.35,reserve:p=>p*.15},
+   {key:'ore',label:'ore',stock:'ore',base:3,need:p=>p*.15,reserve:p=>p*.07},
+   {key:'planks',label:'planks',stock:'planks',base:2.2,need:p=>p*.35,reserve:p=>p*.1},
+   {key:'charcoal',label:'charcoal',stock:'charcoal',base:1.8,need:p=>p*.4,reserve:p=>p*.12},
+   {key:'cutStone',label:'cut stone',stock:'cutStone',base:2.5,need:p=>p*.18,reserve:p=>p*.05},
+   {key:'metalBars',label:'metal bars',stock:'metalBars',base:4.5,need:p=>p*.1,reserve:p=>p*.03},
+   {key:'tools',label:'tools',stock:'tools',base:5,need:p=>p*.12,reserve:p=>p*.04},
+   {key:'furniture',label:'furniture',stock:'furniture',base:3.5,need:p=>p*.08,reserve:p=>p*.02}
+  ];
+  const popOf=s=>s.people.filter(p=>p.alive).length;
+  const scarcity=(s,r)=>{
+   const pop=popOf(s),stock=Math.max(0,Number(s[r.stock])||0);
+   const target=Math.max(1,r.need(pop));
+   const stockPressure=1.45-stock/target;
+   const foodUrgency=(r.key==='food'&&stock<pop*3)?Math.min(1.1,(pop*3-stock)/Math.max(1,pop*3)):.0;
+   const chainNeed=(r.key==='charcoal'&&s.ore>pop*.08)?.18:(r.key==='tools'&&s.planks>pop*.1)?.12:0;
+   return clamp(stockPressure+foodUrgency+chainNeed,.45,4.0);
+  };
+  // Smooth local reference prices so one daily fluctuation cannot whipsaw a barter deal.
+  // Prices are relative barter values, not coins; urgency and production-chain demand matter.
+  for(const s of active){
+   s.priceHistory=s.priceHistory||[];
+   for(const r of defs){
+    const raw=scarcity(s,r),previous=Number(s.market[r.key])||raw;
+    s.market[r.key]=clamp(previous*.62+raw*.38,.45,4.0);
+    if(Math.abs(s.market[r.key]-previous)>=.15){
+     s.priceHistory.unshift({day:w.day,resource:r.key,old:Math.round(previous*100)/100,new:Math.round(s.market[r.key]*100)/100,stock:Math.round((Number(s[r.stock])||0)*10)/10});
+     if(s.priceHistory.length>100)s.priceHistory.length=100;
+    }
+   }
+  }
+  let deals=0,unitsMoved=0;const used=new Set();
+  // Evaluate pairs and resource pairs; trade only where each side has a surplus of what it gives
+  // and a shortage of what it receives. Values must be reasonably balanced for both parties.
+  for(let i=0;i<active.length;i++){
+   for(let j=i+1;j<active.length;j++){
+    const a=active[i],b=active[j];if(used.has(a.id+'|'+b.id))continue;
+    const dist=Math.hypot(a.x-b.x,a.y-b.y);if(dist>24)continue;
+    const capA=Math.max(2,Math.floor(a.traders*10*clamp(1-dist/42,.3,1)));
+    const capB=Math.max(2,Math.floor(b.traders*10*clamp(1-dist/42,.3,1)));
+    let best=null;
+    for(const giveA of defs){for(const giveB of defs){
+     if(giveA.key===giveB.key)continue;
+     const pa=popOf(a),pb=popOf(b);
+     const surplusA=Math.max(0,a[giveA.stock]-giveA.reserve(pa));
+     const surplusB=Math.max(0,b[giveB.stock]-giveB.reserve(pb));
+     const deficitA=Math.max(0,giveB.need(pa)-a[giveB.stock]);
+     const deficitB=Math.max(0,giveA.need(pb)-b[giveA.stock]);
+     if(surplusA<2||surplusB<2||deficitA<1||deficitB<1)continue;
+     const valA=giveA.base*(a.market[giveA.key]||scarcity(a,giveA)),valB=giveB.base*(b.market[giveB.key]||scarcity(b,giveB));
+     const ratio=valA/Math.max(.01,valB);
+     // Avoid trades that are wildly lopsided at current reference values.
+     if(ratio<.55||ratio>1.82)continue;
+     const qtyA=Math.min(surplusA,capA,deficitB*valB/valA);
+     const qtyB=Math.min(surplusB,capB,deficitA*valA/valB,qtyA*valA/valB);
+     if(qtyA<1||qtyB<1)continue;
+     const score=(Math.min(deficitA/Math.max(1,giveB.need(pa)),1)+Math.min(deficitB/Math.max(1,giveA.need(pb)),1)) + Math.min(surplusA/Math.max(1,giveA.need(pa)),2)*.1 + Math.min(surplusB/Math.max(1,giveB.need(pb)),2)*.1 - dist*.006;
+     if(!best||score>best.score)best={giveA,giveB,qtyA,qtyB,score,dist};
+    }}
+    if(!best)continue;
+    const {giveA,giveB}=best;const qtyA=Math.floor(best.qtyA),qtyB=Math.floor(best.qtyB);if(qtyA<1||qtyB<1)continue;
+    // Final guards prevent either side dipping below its reserve or exceeding storage capacity.
+    if(a[giveA.stock]-qtyA<giveA.reserve(popOf(a))||b[giveB.stock]-qtyB<giveB.reserve(popOf(b)))continue;
+    a[giveA.stock]-=qtyA;b[giveA.stock]+=qtyA;
+    b[giveB.stock]-=qtyB;a[giveB.stock]+=qtyB;
+    a.tradeOut+=qtyA;a.tradeIn+=qtyB;b.tradeOut+=qtyB;b.tradeIn+=qtyA;
+    a.tradeOutBy[giveA.key]=(a.tradeOutBy[giveA.key]||0)+qtyA;a.tradeInBy[giveB.key]=(a.tradeInBy[giveB.key]||0)+qtyB;
+    b.tradeOutBy[giveB.key]=(b.tradeOutBy[giveB.key]||0)+qtyB;b.tradeInBy[giveA.key]=(b.tradeInBy[giveA.key]||0)+qtyA;
+    const valueA=qtyA*giveA.base*(a.market[giveA.key]||scarcity(a,giveA)),valueB=qtyB*giveB.base*(b.market[giveB.key]||scarcity(b,giveB));
+    const ev={day:w.day,a:a.id,aName:a.name,b:b.id,bName:b.name,giveA:giveA.key,labelA:giveA.label,qtyA,giveB:giveB.key,labelB:giveB.label,qtyB,valueA:Math.round(valueA*10)/10,valueB:Math.round(valueB*10)/10,distance:Math.round(best.dist)};
+    w.tradeEvents.unshift(ev);if(w.tradeEvents.length>1000)w.tradeEvents.length=1000;
+    deals++;unitsMoved+=qtyA+qtyB;used.add(a.id+'|'+b.id);
+    log('trade',`BARTER: ${a.name} gives ${qtyA} ${giveA.label} to ${b.name}; ${b.name} gives ${qtyB} ${giveB.label} in return (${Math.round(best.dist)} map tiles). No coins exchanged.`);
+   }
+  }
+  w.lastTradeShipments=deals;w.lastTradeUnits=unitsMoved;
+  if(deals>0)log('trade',`Barter review: ${deals} two-sided deals exchanged ${Math.floor(unitsMoved)} total resource units. Food security, reserves, distance and reference values constrained offers. No currency used.`);
+  else if(w.day%90===0&&active.length>=2)log('trade','Seasonal barter review: no mutually acceptable exchange found. Settlements retain essential reserves; shortages, surplus, trader capacity and route distance constrain deals.');
+ }
+ // Seasonal voluntary migration: residents may seek safer food reserves or better work.
+ // Keep the rate deliberately low; each move transfers one existing person and respects housing.
+ if(w.day%90===0){
+  const activeForMigration=w.settlements.filter(s=>!s.abandoned&&s.people.some(p=>p.alive));
+  for(const source of activeForMigration){
+   const sourcePeople=source.people.filter(p=>p.alive),sourcePop=sourcePeople.length;
+   if(sourcePop<28||(source.lastVoluntaryMigrationDay&&w.day-source.lastVoluntaryMigrationDay<180))continue;
+   const underemployed=sourcePeople.filter(p=>p.occupation==='labourer'&&isWorkingAge(p)).length;
+   const sourceFoodDays=source.food/Math.max(1,sourcePop*.19);
+   const sourceOpportunity=source.businesses.filter(b=>b.kind!=='storage').length;
+   const targets=activeForMigration.filter(t=>{
+    if(t===source||t.people.filter(p=>p.alive).length>=t.housingCapacity)return false;
+    const dist=Math.hypot(t.x-source.x,t.y-source.y),tp=t.people.filter(p=>p.alive).length;
+    if(dist>22||t.food<tp*8)return false;
+    const targetFoodDays=t.food/Math.max(1,tp*.19),targetOpportunity=t.businesses.filter(b=>b.kind!=='storage').length;
+    return targetFoodDays>=Math.max(8,sourceFoodDays*1.25)||targetOpportunity>=sourceOpportunity+2;
+   }).sort((a,b)=>{
+    const score=t=>{const pop=t.people.filter(p=>p.alive).length;return t.food/Math.max(1,pop*.19)*.35+t.businesses.filter(b=>b.kind!=='storage').length*.8-Math.hypot(t.x-source.x,t.y-source.y)*.08};
+    return score(b)-score(a);
+   });
+   const target=targets[0];
+   if(!target)continue;
+   if(sourceFoodDays>10&&underemployed<Math.max(2,sourcePop*.08)&&target.businesses.filter(b=>b.kind!=='storage').length<sourceOpportunity+2)continue;
+   const migrant=sourcePeople.find(p=>isWorkingAge(p)&&p.occupation==='labourer')||sourcePeople.find(p=>isWorkingAge(p)&&!['farmer','logger','miner'].includes(p.occupation));
+   if(!migrant)continue;
+   const fromPop=sourcePop,toPop=target.people.filter(p=>p.alive).length;
+   source.people=source.people.filter(p=>p.id!==migrant.id);
+   migrant.home=target.id;migrant.household=Math.floor(target.people.length/3);target.people.push(migrant);
+   source.population=fromPop-1;target.population=toPop+1;
+   source.emigrants=(source.emigrants||0)+1;source.netMigration=(source.netMigration||0)-1;source.annualMigration=source.annualMigration||{year:Math.ceil(w.day/365),in:0,out:0};source.annualMigration.out++;
+   target.immigrants=(target.immigrants||0)+1;target.netMigration=(target.netMigration||0)+1;target.annualMigration=target.annualMigration||{year:Math.ceil(w.day/365),in:0,out:0};target.annualMigration.in++;
+   source.migrationEvents=source.migrationEvents||[];target.migrationEvents=target.migrationEvents||[];
+   const event={day:w.day,person:migrant.id,name:migrant.name,from:source.id,to:target.id,reason:sourceFoodDays<=10?'seeking more reliable food reserves':'seeking better work and settlement prospects'};
+   w.migrationEvents=w.migrationEvents||[];w.migrationEvents.unshift(event);source.migrationEvents.push(event);target.migrationEvents.push(event);
+   source.lastVoluntaryMigrationDay=w.day;
+   log('people',`MIGRATION: ${migrant.name}, a ${migrant.occupation||'resident'}, leaves ${source.name} for ${target.name}, ${event.reason}.`);
+  }
+ }
+ // Economic specialisation, status evolution and emergency relocation are checked seasonally.
+ if(w.day%15===0){
+  for(const s of w.settlements){
+   const pop=s.people.filter(p=>p.alive).length;
+   if(w.day%90===0){
+   const activeBusinesses=s.businesses.filter(b=>b.kind!=='storage').length;
+   let next=s.kind;
+   if(pop>=1200&&s.tradeIn+s.tradeOut>0&&activeBusinesses>=4)next='city';
+   else if(pop>=260&&activeBusinesses>=3)next='town';
+   else if(pop>=55)next='village';
+   else if(pop>=12)next='hamlet';
+   else if(pop>0)next='camp';
+   if(pop>0&&next!==s.kind){const old=s.kind;s.kind=next;s.stageChanges++;log('people',`${s.name} develops from a ${old} into a ${next}, with ${pop} residents.`)}
+   }
+   // A community can relocate only after a prolonged crisis and only to a viable, unoccupied site.
+   const recentShortages=(s.foodShortageHistory||[]).filter(Boolean).length;
+   if(!s.abandoned&&pop>=8&&(s.foodShortageDays>=25||recentShortages>=30)&&s.food<pop*4&&s.relocations<2){
+    const candidates=w.tiles.filter(t=>!['deep','shallow','mountain','peak'].includes(t.terrain)&&t.water&&Math.hypot(t.x-s.x,t.y-s.y)>=5&&Math.hypot(t.x-s.x,t.y-s.y)<=14&&!w.settlements.some(o=>o!==s&&Math.hypot(o.x-t.x,o.y-t.y)<4))
+      .map(t=>{let fert=0,wood=0,food=0;for(const n of w.tiles){if(Math.abs(n.x-t.x)<=4&&Math.abs(n.y-t.y)<=4){if(n.terrain==='fertile')fert++;if(n.forest)wood++;if(['fertile','grass','forest','shallow'].includes(n.terrain))food++}}return {t,score:fert*3+wood+food}}).sort((a,b)=>b.score-a.score);
+    const currentScore=(()=>{let fert=0,wood=0,food=0;for(const n of w.tiles){if(Math.abs(n.x-s.x)<=4&&Math.abs(n.y-s.y)<=4){if(n.terrain==='fertile')fert++;if(n.forest)wood++;if(['fertile','grass','forest','shallow'].includes(n.terrain))food++}}return fert*3+wood+food})();const better=candidates.find(c=>c.score>=currentScore+5);if(better){const ox=s.x,oy=s.y;s.x=better.t.x;s.y=better.t.y;s.relocations++;s.siteScore=better.score;s.foodShortageDays=0;s.foodShortageHistory=[];/* Relocation changes location, not inventory: no free food is granted. */s.history.push(`Relocated on day ${w.day} from tile ${ox},${oy} to ${s.x},${s.y} after a prolonged crisis.`);log('settlement',`RELOCATED — ${s.name} moves from tile ${ox},${oy} to ${s.x},${s.y} on day ${w.day}, seeking better land and freshwater. Population: ${pop}. Relocations used: ${s.relocations}/2.`)}else if(s.lastRelocationFailureDay===undefined||w.day-s.lastRelocationFailureDay>=360){s.lastRelocationFailureDay=w.day;log('settlement',`RELOCATION FAILED — ${s.name} has a shortage-pressure counter of ${s.foodShortageDays} and ${recentShortages} shortage-days in the last 90 days by day ${w.day}, but no qualifying alternative site was found. Population: ${pop}.`)}
+   }
+  }
+ }
+
+
+}
+function advance(n){for(let i=0;i<n;i++)simulateDay();render()}
+function terrainColor(t){if(t.river)return C.river;return C[t.terrain]||C.grass}
+function draw(){
+ const w=world,scale=10;canvas.width=w.W*scale;canvas.height=w.H*scale;ctx.fillStyle='#101510';ctx.fillRect(0,0,canvas.width,canvas.height);
+ for(const t of w.tiles){const x=t.x*scale,y=t.y*scale;ctx.fillStyle=terrainColor(t);ctx.fillRect(x,y,scale,scale);if(['mountain','peak'].includes(t.terrain)){ctx.fillStyle='#ffffff35';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}else if(t.forest){ctx.fillStyle='#152d20';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}}
+ for(const s of w.settlements){const x=s.x*scale+scale/2,y=s.y*scale+scale/2;if(s.id===w.selectedId){ctx.strokeStyle='#f3d17b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9.5,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#111411';ctx.beginPath();ctx.arc(x,y,(s.id===w.selectedId?6.5:5.5)+(s.kind==='city'?2:s.kind==='town'?1:0),0,Math.PI*2);ctx.fill();ctx.strokeStyle=s.id===w.selectedId?'#f3d17b':'#7c826f';ctx.lineWidth=s.id===w.selectedId?2:1;ctx.stroke();ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#292e29';ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill()}
+ const selected=w.settlements.find(s=>s.id===w.selectedId);$('seedLabel').textContent=`Seed ${w.seedText} · ${selected?'Selected: '+selected.name:'No settlement selected'}`;
+}
+function stats(){
+ const ss=world.settlements,alive=ss.flatMap(s=>s.people.filter(p=>p.alive)),people=alive.length,male=alive.filter(p=>p.gender==='man').length,female=alive.filter(p=>p.gender==='woman').length,children=alive.filter(p=>p.age<raceProfile(p.race).workStart).length,elderly=alive.filter(p=>p.age>raceProfile(p.race).workEnd).length,food=ss.reduce((a,s)=>a+s.food,0),wood=ss.reduce((a,s)=>a+s.wood,0),short=ss.filter(s=>s.foodShortageDays>0).length,deaths=ss.reduce((a,s)=>a+s.starvationDeaths+s.naturalDeaths,0),births=ss.reduce((a,s)=>a+s.births,0),spoiled=ss.reduce((a,s)=>a+s.foodSpoiled,0),overflowWaste=ss.reduce((a,s)=>a+s.foodWasted,0),manufactured=ss.reduce((a,s)=>a+(s.planks||0)+(s.charcoal||0)+(s.cutStone||0)+(s.metalBars||0)+(s.tools||0)+(s.furniture||0),0),shipments=ss.reduce((a,s)=>a+(s.tradeInBy?.food||0),0),allTraded=ss.reduce((a,s)=>a+s.tradeIn,0),cities=ss.filter(s=>s.kind==='city').length,towns=ss.filter(s=>s.kind==='town').length;
+ $('stats').innerHTML=[['World day',world.day],['Living population',people],['Male population',male],['Female population',female],['Children under 16',children],['Elderly 68+',elderly],['Active communities',ss.filter(s=>s.people.some(p=>p.alive)).length],['Towns / cities',`${towns} / ${cities}`],['Food stores',Math.floor(food)],['Timber stores',Math.floor(wood)],['Settlements in shortage',short],['Total deaths',deaths],['Births',births],['Food spoiled',Math.floor(spoiled)],['Overflow waste',Math.floor(overflowWaste)],['Farmers reassigned',ss.reduce((a,s)=>a+(s.farmersReassigned||0),0)],['Manufactured goods stored',Math.floor(manufactured)],['Food traded in',Math.floor(shipments)],['All resources received',Math.floor(allTraded)],['World seed',world.seed.toString(16).toUpperCase()]].map(([a,b])=>`<div class="stat"><strong>${b}</strong><span>${a}</span></div>`).join('');
+ $('worldProfile').textContent=`${world.W} × ${world.H} map · ${world.settlements.length} generated settlements · ${world.settlements.reduce((a,s)=>a+s.population,0)} starting residents`;
+ $('dayStatus').textContent=`Day ${world.day}. ${short===0?'No settlement is currently reporting a food shortage.':short+' settlement(s) currently report food shortages.'} ${world.lastTradeShipments?`Last monthly market: ${world.lastTradeShipments} shipments moved ${Math.floor(world.lastTradeUnits||0)} resource units.`:''}`;
+}
+function renderSettlements(){
+ const resource=(label,value,cap)=>{const pct=cap>0?clamp(value/cap*100,0,100):0;return `<div class="resrow"><div class="resrowtop"><span>${label}</span><span>${Number(value).toFixed(1).replace(/\.0$/,"")} / ${Number(cap).toFixed(1).replace(/\.0$/,"")}</span></div><div class="bar"><span class="${pct<15?'low':''}" style="width:${pct}%"></span></div></div>`};
+ $('settlements').innerHTML=world.settlements.map(s=>{
+  const alive=s.people.filter(p=>p.alive),pop=alive.length,men=alive.filter(p=>p.gender==='man').length,women=alive.filter(p=>p.gender==='woman').length,children=alive.filter(p=>p.age<raceProfile(p.race).workStart).length,elderly=alive.filter(p=>p.age>=68).length,need=Math.max(1,pop*.19),cover=pop? s.food/need:0,bar=clamp(cover/30*100,0,100),abandoned=s.abandoned||pop===0;
+  const workshopTypes={logging:{icon:'🪵',label:'Timber yards'},mine:{icon:'⛏️',label:'Mines'},stonework:{icon:'🪨',label:'Stoneworks'},craft:{icon:'🔨',label:'Workshops'},smelter:{icon:'🔥',label:'Smelters'},blacksmith:{icon:'⚒️',label:'Blacksmiths'},furniture:{icon:'🪑',label:'Furniture workshops'}};
+  const workshopCounts={};for(const b of (s.businesses||[])){if(workshopTypes[b.kind])workshopCounts[b.kind]=(workshopCounts[b.kind]||0)+1;}
+  const workshopEntries=Object.entries(workshopCounts).map(([kind,count])=>`<div class="job"><span>${workshopTypes[kind].icon}</span><strong>${abandoned?0:count}</strong> ${workshopTypes[kind].label}</div>`).join('');
+  const workshopSection=workshopEntries?`<div class="settlementsection"><div class="sectionlabel">Workshops & infrastructure</div><div class="jobgrid">${workshopEntries}</div></div>`:'';
+  return `<div class="settlement ${abandoned?'settlement-abandoned':''}" data-id="${s.id}">
+   <div class="settlementhead"><div><strong>${s.name}</strong><div class="small">${s.kind} · ${s.culture} · Predominantly ${s.dominantRace}</div></div><span class="pill ${abandoned?'dead':cover<7?'warn':''}">${abandoned?'Abandoned':cover.toFixed(1)+' days food'}</span></div>
+   <div class="bar"><span class="${!abandoned&&cover<7?'low':''}" style="width:${abandoned?0:bar}%"></span></div>
+   <div class="settlementsection"><div class="sectionlabel">Population</div><div class="popgrid"><div class="popcell"><strong>${pop}</strong><span>Residents</span></div><div class="popcell"><strong>${men}</strong><span>Men</span></div><div class="popcell"><strong>${women}</strong><span>Women</span></div><div class="popcell"><strong>${children}</strong><span>Pre-working age</span></div><div class="popcell"><strong>${elderly}</strong><span>Past work age</span></div><div class="popcell"><strong>${s.housingCapacity||0}</strong><span>Housing cap.</span></div></div></div>
+   <div class="settlementsection"><div class="sectionlabel">Workforce</div><div class="jobgrid"><div class="job"><span>🌾</span><strong>${(s.abandoned||pop===0)?0:s.farmers}</strong> Farmers</div><div class="job"><span>🪵</span><strong>${(s.abandoned||pop===0)?0:s.loggers}</strong> Loggers</div><div class="job"><span>⛏️</span><strong>${(s.abandoned||pop===0)?0:s.miners}</strong> Miners</div><div class="job"><span>🔨</span><strong>${(s.abandoned||pop===0)?0:s.craftspeople}</strong> Craftspeople</div><div class="job"><span>🧺</span><strong>${(s.abandoned||pop===0)?0:s.traders}</strong> Traders</div><div class="job"><span>🛡️</span><strong>${(s.abandoned||pop===0)?0:(s.guards||0)}</strong> Guards</div></div></div>
+   ${workshopSection}<div class="settlementsection"><div class="sectionlabel">Production · last simulated day</div><div class="small">Output requires assigned workers, actual inputs and the relevant facility. New facilities must be built with stored materials; depleted deposits can stop production.</div><div class="resgrid">${resource("Food",s.lastProduction?.food||0,Math.max(1,pop*3))}${resource("Timber",s.lastProduction?.timber||0,Math.max(1,(s.loggers||0)*.18))}${resource("Stone",s.lastProduction?.stone||0,Math.max(1,(s.miners||0)*.025))}${resource("Ore",s.lastProduction?.ore||0,Math.max(1,(s.miners||0)*.012))}${resource("Planks",s.lastProduction?.planks||0,Math.max(1,(s.craftspeople||0)*.035))}${resource("Charcoal",s.lastProduction?.charcoal||0,Math.max(1,(s.loggers||0)*.025+(s.craftspeople||0)*.012))}${resource("Cut stone",s.lastProduction?.cutStone||0,Math.max(1,(s.craftspeople||0)*.012))}${resource("Metal bars",s.lastProduction?.metalBars||0,Math.max(1,(s.craftspeople||0)*.009))}${resource("Tools",s.lastProduction?.tools||0,Math.max(1,(s.craftspeople||0)*.004))}${resource("Furniture",s.lastProduction?.furniture||0,Math.max(1,(s.craftspeople||0)*.012))}</div></div>
+   <div class="settlementsection"><div class="sectionlabel">Raw resource stores</div><div class="resgrid">${resource('Food',s.food,s.granaryCapacity||Math.max(25,pop*30))}${resource('Timber',s.wood,s.woodCapacity||Math.max(20,pop*8))}${resource('Stone',s.stone,s.stoneCapacity||Math.max(20,pop*4))}${resource('Ore',s.ore,s.oreCapacity||Math.max(10,pop*2))}</div></div>
+   <div class="settlementsection"><div class="sectionlabel">Manufactured goods</div><div class="resgrid">${resource('Planks',s.planks||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Charcoal',s.charcoal||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Cut stone',s.cutStone||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Metal bars',s.metalBars||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Tools',s.tools||0,s.goodsCapacity||Math.max(20,pop*5))}${resource('Furniture',s.furniture||0,s.goodsCapacity||Math.max(20,pop*5))}</div></div>
+   <div class="settlementsection"><div class="sectionlabel">Economy & population movement</div><div class="settlementmeta">
+    <div class="economyitem"><span class="econicon">🪙</span><strong class="econvalue">${Math.floor(s.coin||0)}</strong><span class="econlabel">Coins reserved</span></div>
+    <div class="economyitem"><span class="econicon">📥</span><strong class="econvalue">${Math.floor(s.tradeIn||0)}</strong><span class="econlabel">Trade received</span></div>
+    <div class="economyitem"><span class="econicon">📤</span><strong class="econvalue">${Math.floor(s.tradeOut||0)}</strong><span class="econlabel">Trade sent</span></div>
+    <div class="economyitem"><span class="econicon">🚶</span><strong class="econvalue">${s.immigrants||0}</strong><span class="econlabel">Immigrants</span></div>
+    <div class="economyitem"><span class="econicon">↗️</span><strong class="econvalue">${s.emigrants||0}</strong><span class="econlabel">Emigrants</span></div>
+    <div class="economyitem"><span class="econicon">↔️</span><strong class="econvalue">${(s.netMigration||0)>0?'+':''}${s.netMigration||0}</strong><span class="econlabel">Net migration</span></div>
+    <div class="economyitem"><span class="econicon">📅</span><strong class="econvalue">+${s.annualMigration?.in||0} / −${s.annualMigration?.out||0}</strong><span class="econlabel">This year<small>Arrivals / departures</small></span></div>
+    <div class="economyitem"><span class="econicon">🏘️</span><strong class="econvalue">${s.relocations||0}</strong><span class="econlabel">Relocations</span></div>
+    <div class="economyitem"><span class="econicon">📈</span><strong class="econvalue">${s.stageChanges||0}</strong><span class="econlabel">Development changes</span></div>
+    ${abandoned?`<div class="economyitem"><span class="econicon">🏚️</span><strong class="econvalue">${s.abandonedDay||'—'}</strong><span class="econlabel">Abandoned on day</span></div>`:''}
+   </div></div>
+   ${!abandoned?`<div class="small">Local investment is autonomous: residents assess resources, workforce, shortages and available materials before attempting construction.</div>`:''}
+   <div class="actions"><button class="secondary inspectBtn" data-id="${s.id}">Inspect settlement</button></div>
+  </div>`
+ }).join('');
+ document.querySelectorAll('.inspectBtn').forEach(b=>b.addEventListener('click',()=>selectSettlement(b.dataset.id)));
+ document.querySelectorAll('.buildBtn').forEach(b=>b.addEventListener('click',()=>{const result=buildFacility(b.dataset.id,b.dataset.kind);const msg=$('buildmsg-'+b.dataset.id);if(msg)msg.textContent=result.reason;if(result.ok)render()}));
+}
+function renderLog(){
+ const events=(world.events||[]).filter(e=>{
+  if(filter==='births')return e.type==='people' && /\bis born\b/i.test(e.text);
+  if(filter==='deaths')return e.type==='people' && /\bdies at age\b|\bhas died\b|\bdeath\b/i.test(e.text);
+  if(filter==='emigration')return e.type==='people' && /\b(MIGRATION:|EMERGENCY EVACUATION:)\b/i.test(e.text);
+  return false;
+ }).slice(0,200);
+ $('log').innerHTML=events.length?events.map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · ${e.text}</div>`).join(''):`<p class="small">No ${filter==='births'?'births':filter==='deaths'?'deaths':'emigration events'} recorded yet.</p>`;
+ document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filter);if(b.dataset.filter!==filter)b.classList.add('secondary');else b.classList.remove('secondary')});
+}
+function renderTradeLedger(){
+ const events=world.tradeEvents||[],resource=$('tradeFilter')?.value||'all',settlement=$('tradeSettlementFilter')?.value||'all';
+ const filtered=events.filter(e=>(resource==='all'||e.giveA===resource||e.giveB===resource)&&(settlement==='all'||e.a===settlement||e.b===settlement));
+ $('tradeSummary').textContent=`${events.length} completed barter deals recorded · ${filtered.length} match current filters · Currency not used`;
+ $('tradeLedger').innerHTML=filtered.length?filtered.slice(0,160).map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · <b>${e.aName}</b> gives ${e.qtyA} ${e.labelA} <span class="muted">⇄</span> <b>${e.bName}</b> gives ${e.qtyB} ${e.labelB}<div class="small">Reference values at agreement: ${e.valueA} vs ${e.valueB} · Route ${e.distance} map tiles · No coins exchanged</div></div>`).join(''):'<p class="small">No completed barter deals match these filters yet. Advance time to allow the settlements to negotiate exchanges.</p>';
+ const sel=$('tradeSettlementFilter'),prev=sel.value;sel.innerHTML='<option value="all">All settlements</option>'+world.settlements.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+}
+function renderSettlementLog(){const events=world.settlementEvents||[];const moves=events.filter(e=>e.text.startsWith('RELOCATED')).length,failed=events.filter(e=>e.text.startsWith('RELOCATION FAILED')).length,abandoned=events.filter(e=>e.text.startsWith('ABANDONED')).length;$('settlementLogSummary').textContent=`${moves} successful relocations · ${failed} failed relocation checks · ${abandoned} abandonments · ${events.length} recorded events`; $('settlementLog').innerHTML=events.length?events.map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · ${e.text}</div>`).join(''):'<p class="small">No relocations or abandonments recorded yet. Failed relocation checks will appear here once a settlement reaches the crisis threshold.</p>'}
+function renderMigration(){
+ const events=world.migrationEvents||[];
+ const totalIn=world.settlements.reduce((n,s)=>n+(s.immigrants||0),0),totalOut=world.settlements.reduce((n,s)=>n+(s.emigrants||0),0);
+ $('migrationSummary').textContent=`${totalIn} arrivals · ${totalOut} departures · Net regional migration ${totalIn-totalOut} · ${events.length} recorded moves`;
+ $('migrationLedger').innerHTML=events.length?events.slice(0,120).map(e=>{const from=world.settlements.find(s=>s.id===e.from),to=world.settlements.find(s=>s.id===e.to);return `<div class="logitem"><strong>Day ${e.day}</strong> · ${e.name} (${e.occupation||'resident'}) moved from ${from?.name||e.from} to ${to?.name||e.to}<div class="small">Reason: ${e.reason}. The profession was ${e.professionNeeded?'needed at the destination':'not in current demand there'}.</div></div>`}).join(''):'<p class="small">No residents have migrated yet. Moves are triggered by serious food pressure and viable receiving communities.</p>';
+}
+function selectSettlement(id){world.selectedId=id;const s=world.settlements.find(x=>x.id===id);if(!s)return;draw();const alive=s.people.filter(p=>p.alive),sample=alive.slice(0,10);$('inspect').innerHTML=`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Food units</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div><h3 style="margin-top:12px">Economy & history</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices.</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><p class="small">${s.history.join("<br>")}</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p><h3 style="margin-top:12px">Nearby Resources</h3><p class="small">${(()=>{const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);const defs=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]];const found=defs.map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);return found.length?found.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby';})()}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${s.businesses.map(b=>`${b.name}${b.constructedDay?` (built day ${b.constructedDay})`:' (existing infrastructure)'}`).join(' · ')}</p><h3 style="margin-top:12px">Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`;renderSettlements()}
+function render(){draw();stats();renderSettlements();renderLog();renderTradeLedger();renderSettlementLog();renderMigration();if(world.selectedId)selectSettlement(world.selectedId)}
+function run(){neighbourhoodCache.clear();const seed=$('seed').value.trim()||'ETERNAL-001';world=generate(seed,Number($('size').value));world.initial=JSON.parse(JSON.stringify(world.settlements.map(s=>({id:s.id,population:s.population,food:s.food,wood:s.wood,coin:s.coin}))));world.events=[];world.settlementEvents=[];world.tradeEvents=[];world.migrationEvents=[];log('all',`The region is generated from seed ${seed}. ${world.W} × ${world.H} map, ${world.settlements.length} communities and ${world.settlements.reduce((a,s)=>a+s.population,0)} people are present.`);log('trade','Barter market begins: settlements negotiate resource-for-resource deals in food, timber, stone and ore. Both sides must have a surplus to offer and a reason to want what they receive. No coins are exchanged.');render()}
+$('generate').addEventListener('click',run);
+$('random').addEventListener('click',()=>{$('seed').value='WORLD-'+Math.random().toString(36).slice(2,9).toUpperCase()+'-'+Date.now().toString(36).toUpperCase();run()});
+$('day').addEventListener('click',()=>advance(1));$('week').addEventListener('click',()=>advance(7));$('month').addEventListener('click',()=>advance(30));$('year').addEventListener('click',()=>advance(365));
+$('century').addEventListener('click',()=>runLongHistory(100));
+$('fiveCentury').addEventListener('click',()=>runLongHistory(500));
+function runLongHistory(years){
+ const button=years===500?$('fiveCentury'):$('century'),old=button.textContent,days=years*365,start=world.day;
+ if(!world)return;
+ button.disabled=true;button.textContent=`Simulating ${years} years…`;$('dayStatus').textContent=`Running ${years}-year history simulation. Please keep this page open.`;
+ // Chunk the work so mobile browsers can repaint and remain responsive. The simulation state remains continuous.
+ let done=0;const chunk=365;
+ function batch(){try{const stop=Math.min(days,done+chunk);for(;done<stop;done++)simulateDay();button.textContent=`${years} years… ${Math.floor(done/days*100)}%`;$('dayStatus').textContent=`History simulation: ${done.toLocaleString()} / ${days.toLocaleString()} days.`;
+  if(done<days){setTimeout(batch,0)}else{render();$('dayStatus').textContent=`Completed ${years}-year history run: day ${start.toLocaleString()} → ${world.day.toLocaleString()}.`;button.disabled=false;button.textContent=old;}
+ }catch(err){button.disabled=false;button.textContent=old;$('dayStatus').textContent=`History run stopped at day ${world.day}: ${err.message}`;console.error(err)}}
+ batch();
+}
+$('auto').addEventListener('click',()=>{advance(30);$('dayStatus').textContent+=' · 30-day test completed.'});
+$('reset').addEventListener('click',run);
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;renderLog()}));
+$('tradeFilter').addEventListener('change',renderTradeLedger);$('tradeSettlementFilter').addEventListener('change',renderTradeLedger);
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*world.W),y=Math.floor((e.clientY-r.top)/r.height*world.H),s=world.settlements.find(s=>s.x===x&&s.y===y);if(s)selectSettlement(s.id)});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data){data.W=data.W||data.width;data.H=data.H||data.height;}
+  if(!data||!Array.isArray(data.settlements)||!Array.isArray(data.tiles)||!Number.isFinite(Number(data.day)))throw new Error('This file does not look like an Ashes world save.');
+  if(!data.W||!data.H||data.tiles.length!==data.W*data.H)throw new Error('The map data is incomplete.');
+  for(const st of data.settlements){
+   if(!Array.isArray(st.people)||!st.id||!Number.isFinite(Number(st.x))||!Number.isFinite(Number(st.y)))throw new Error('A settlement record is incomplete.');
+   st.market=st.market||{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1};st.businesses=st.businesses||[];
+   st.priceHistory=st.priceHistory||[];st.migrationEvents=st.migrationEvents||[];st.migrationHistory=st.migrationHistory||[];
+   st.annualMigration=st.annualMigration||{year:Math.floor(data.day/365)+1,in:0,out:0};
+   st.netMigration=st.netMigration??((st.immigrants||0)-(st.emigrants||0));
+   st.migrationEvents=st.migrationEvents||[];
+   for(const key of ['food','wood','stone','ore','planks','charcoal','cutStone','metalBars','tools','furniture','coin','tradeIn','tradeOut','immigrants','emigrants','netMigration'])if(!Number.isFinite(Number(st[key]||0)))throw new Error('Invalid numeric resource or settlement counter.');
+  }
+  neighbourhoodCache.clear();world={...data,seedText:String(data.seedText||data.seed||'IMPORTED'),events:data.events||[],settlementEvents:data.settlementEvents||[],tradeEvents:data.tradeEvents||[],migrationEvents:data.migrationEvents||[],selectedId:data.selectedId||data.settlements[0]?.id||null};
+  $('seed').value=world.seedText;$('size').value=String(world.W);render();$('dayStatus').textContent=`Imported ${world.seedText} at day ${world.day}.`;
+  log('all',`Imported saved world ${world.seedText} at day ${world.day}.`);
+ }catch(err){alert('Could not import world: '+err.message)}
+ e.target.value='';
+});
+$('export').addEventListener('click',()=>{const data={seed:world.seedText,seedText:world.seedText,seedHash:world.seed,width:world.W,height:world.H,W:world.W,H:world.H,day:world.day,tiles:world.tiles,settlements:world.settlements.map(s=>({...s})),checks:world.checks,events:world.events,settlementEvents:world.settlementEvents,tradeEvents:world.tradeEvents,migrationEvents:world.migrationEvents,initial:world.initial,nextPersonId:world.nextPersonId,selectedId:world.selectedId};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`ashes-living-region-${world.seedText.replace(/[^a-z0-9_-]/gi,'_')}.json`;a.click();URL.revokeObjectURL(url)});
+window.__ashesDebug={getWorld:()=>world,advance,regenerate:run,buildFacility,facilityCount,FACILITIES,autonomousInvestment};
+run();
+})();
+</script>
+</body>
+</html>
