@@ -267,3 +267,28 @@ Presentation only: `src/sim.js` was not touched, so the five-seed table of 13.18
 - **What this does not fix.** The barter's unit-price valuation and the workshop-before-kiln timber order (both recorded after 13.21) are still in place. They are the next pass; this one removes the class of fault that produced the collapse.
 - `node build.js` twice identical (`45d97da9…`); `node --check` on the built script clean; `node test/sim.js` passes all five seeds in batches (2 + 2, then 1, unchanged table); `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (all six views render, five tabs fill, chronicle 12 entries).
 - Not verified: the page in a browser. Both cover readouts changed implementation (`s.food / max(1, pop*2)` → `grainCover(s, pop)`), which is arithmetically the same expression, and `test/panels.js` renders the settlement card and the record views with the simulation running; the visual result was not looked at.
+
+## Foundation 13.23 — the barter charged the price twice (fixed, measured, held back)
+- **The fault.** In the pair evaluation `deficitB` is already counted in units of `giveA` (b's shortfall of charcoal, say) and `deficitA` in units of `giveB` (a's shortfall of tools), but the loads were converted again: `qtyA = min(surplusA, capA, deficitB*valB/valA)` and `qtyB = min(surplusB, capB, deficitA*valA/valB, qtyA*valA/valB)`. Only the last term is the legitimate value balance. When tools were dear the second term shrank a seven-tool payment to a fraction, `qtyB` floored to zero and `if(qtyA<1||qtyB<1)continue;` discarded the deal — so charcoal could never clear for tools. The `.55–1.82` window did not catch it, because it compared two *unit prices*, not the values the two sides would exchange.
+- **The correction** (twelve lines, `src/sim.js`, pair evaluation):
+```js
+const maxA=Math.min(surplusA,capA,deficitB),maxB=Math.min(surplusB,capB,deficitA);
+if(maxA<1||maxB<1)continue;
+let qtyA=Math.min(maxA,maxB*valB/valA);
+const qtyB=Math.min(maxB,qtyA*valA/valB);
+qtyA=Math.min(qtyA,qtyB*valB/valA);
+if(qtyA<1||qtyB<1)continue;
+const balance=(qtyA*valA)/Math.max(.01,qtyB*valB);
+if(balance<.55||balance>1.82)continue;
+```
+- **Measured**, one century, five seeds, identical harness, deals / barter units / tools at year 100 (charcoal and tools are units moved in deals):
+  - ETERNAL-001 · 653 / 3,611 / 234.31 → 621 / 2,536 / **167.44**; charcoal 782 → 286, tools 125 → 113, smithies 4 → 4, population 879 → 880.
+  - ASHEN-42 · 249 / 1,435 / 162.40 → 487 / 2,818 / **166.31**; charcoal 263 → 989, tools traded 115 → 274, smithies **2 → 3**, population 1,392 → 1,413.
+  - STORMHOLD-7 · 756 / 3,642 / 273.64 → 911 / 3,897 / **261.38**; charcoal 802 → 1,458, tools traded 194 → 328, famines **3 burying 0 → 5 burying 27**, population 981 → 977.
+  - GREENVALE-3 · 190 / 1,679 / 96.23 → 418 / 2,750 / **42.17**; charcoal 230 → 1,025, tools traded 90 → 332, smithies **2 → 1**, population 727 → 598.
+  - IRONMOOR-9 · 989 / 6,677 / 150.61 → 723 / 4,380 / **37.30**; charcoal 945 → 694, tools traded 225 → 52, smithies **3 → 2**, population 957 → 1,016.
+- **The fault's own example is cured.** ASHEN-42's Iridor: 32 residents, 160 charcoal, 0 tools, no smithy → 104 residents, 520 charcoal, 62.4 tools and a smithy. Braknak and Flintdelve, both holding 40+ charcoal and no smithy, also come away with tool stock.
+- **Verdict: more of the world moves than the fault it cures.** Deals 2,837 → 3,160 (+11%) and barter volume rises on four seeds, but world tools 917.19 → 674.60 (−26%). The loss concentrates exactly where 13.21 had just won: GREENVALE-3 −56% and a smithy, IRONMOOR-9 −75% and a smithy, and STORMHOLD-7's harmless famines become fatal. Mechanism, as far as the numbers show: a town that can afford tools buys them and wears them out, while the kiln/smelter side above the smith still cannot make more than it did, so honest pricing redistributes a fixed stock into more hands and the stock falls.
+- **Held back, not committed to the page.** `src/sim.js` and `index.html` are reverted and rebuilt to `45d97da9…`, byte-identical to 13.22, so the five-seed table, `test/famine.js` and `test/panels.js` stay green. The correction is recorded here for the pass that fixes the chain above the smith (the barter and the kiln/smelter ordering recorded after 13.21 belong together).
+- **Measurement honesty.** The engine is chaotic: one more or one fewer deal reshuffles every later random draw, so before/after compares two worlds rather than isolating one term. The direction of the headline numbers is what can be read from it, not a causal decomposition. Trade was measured with a throwaway probe that added two cumulative counters to a copy of the built page (`deals`, `units`), since the world keeps only the last month's totals.
+- Not verified: nothing beyond the headless simulation. The page is byte-identical to the state measured in 13.22; it was not viewed in a browser.
