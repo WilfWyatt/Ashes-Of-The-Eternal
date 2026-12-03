@@ -1,8 +1,14 @@
 // Five-seed regression for the shipped page. Each seed runs 100 years in its own
-// process, then its roads, smithies, tools and population are checked against the
-// table in QA_REPORT.md. Slow by nature (a few minutes); run it by hand:
+// process, then its roads, smithies, tools, population and politics are checked
+// against the table below (recorded in QA_REPORT.md).
 //
 //   node build.js && node test/sim.js
+//
+// A seed takes a few minutes, and three at a time is what a modest machine keeps up
+// with, so pass seed names to run a subset in two batches:
+//
+//   node test/sim.js ETERNAL-001 ASHEN-42 STORMHOLD-7
+//   node test/sim.js GREENVALE-3 IRONMOOR-9
 //
 // test/lib/harness.js loads index.html itself in a Node VM with a small DOM stub,
 // so this measures the file the player opens, not a copy of it.
@@ -13,11 +19,11 @@ const DAYS = 36500;
 const SIZE = 64;
 const SEEDS = ['ETERNAL-001', 'ASHEN-42', 'STORMHOLD-7', 'GREENVALE-3', 'IRONMOOR-9'];
 const GOLDEN = {
-  'ETERNAL-001': { roadTiles: 354, routes: 21, paved: 19, smithies: 4, tools: 292.5, population: 872 },
-  'ASHEN-42':    { roadTiles: 508, routes: 28, paved: 28, smithies: 2, tools: 141.8, population: 1519 },
-  'STORMHOLD-7': { roadTiles: 523, routes: 28, paved: 28, smithies: 4, tools: 262.4, population: 953 },
-  'GREENVALE-3': { roadTiles: 423, routes: 28, paved: 26, smithies: 2, tools: 123.5, population: 794 },
-  'IRONMOOR-9':  { roadTiles: 373, routes: 28, paved: 26, smithies: 3, tools: 178.2, population: 976 }
+  'ETERNAL-001': { roadTiles: 337, routes: 21, paved: 19, smithies: 4, tools: 271.45, population: 862, realms: 2, wars: 2, townsTaken: 0, battles: 12, warDeaths: 22, contested: 1, granaries: 9, famines: 0, famineDeaths: 0, foodWasted: 3359659 },
+  'ASHEN-42':    { roadTiles: 433, routes: 28, paved: 25, smithies: 2, tools: 159.98, population: 1336, realms: 2, wars: 3, townsTaken: 1, battles: 18, warDeaths: 38, contested: 4, granaries: 10, famines: 0, famineDeaths: 0, foodWasted: 5628018 },
+  'STORMHOLD-7': { roadTiles: 477, routes: 28, paved: 28, smithies: 5, tools: 300.61, population: 1073, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 9, famines: 0, famineDeaths: 0, foodWasted: 7223579 },
+  'GREENVALE-3': { roadTiles: 335, routes: 28, paved: 21, smithies: 2, tools: 139.30, population: 725, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 7, famines: 0, famineDeaths: 0, foodWasted: 5245972 },
+  'IRONMOOR-9':  { roadTiles: 366, routes: 28, paved: 25, smithies: 3, tools: 153.72, population: 844, realms: 2, wars: 3, townsTaken: 0, battles: 14, warDeaths: 27, contested: 4, granaries: 7, famines: 0, famineDeaths: 0, foodWasted: 4150484 }
 };
 
 function measure(seed) {
@@ -43,19 +49,45 @@ function check(row) {
   eq('paved routes', row.paved, want.paved);
   eq('smithies', row.smithies, want.smithies);
   eq('population', row.population, want.population);
+  eq('realms', row.realms, want.realms);
+  eq('wars declared', row.wars, want.wars);
+  eq('towns taken', row.townsTaken, want.townsTaken);
+  eq('battles', row.battles, want.battles);
+  eq('war deaths', row.warDeaths, want.warDeaths);
+  eq('contested', row.contested, want.contested);
+  eq('granaries', row.granaries, want.granaries);
+  eq('famines', row.famines, want.famines);
+  eq('famine deaths', row.famineDeaths, want.famineDeaths);
+  for (const f of row.realmChecks) fails.push('realm invariant: ' + f);
+  for (const f of row.famineChecks) fails.push('food invariant: ' + f);
   if (Math.abs(row.tools - want.tools) > 0.6) fails.push(`tools: ${row.tools.toFixed(2)}, expected ${want.tools} ±0.6`);
+  if (Math.abs(row.foodWasted - want.foodWasted) > want.foodWasted * 0.005) fails.push(`grain overflowed: ${row.foodWasted}, expected ${want.foodWasted} ±0.5%`);
   if (row.pavedWater !== 0) fails.push(`paved water routes: ${row.pavedWater}, expected none`);
   if (row.paved > row.routes) fails.push(`paved ${row.paved} exceeds routes ${row.routes}`);
   return fails;
 }
 
+// Three at a time: five hundred-year runs in parallel starve each other of CPU.
+const POOL = 3;
+async function runAll(seeds) {
+  const rows = [];
+  const queue = seeds.slice();
+  const workers = Array.from({ length: Math.min(POOL, queue.length) }, async () => {
+    while (queue.length) rows.push(await measure(queue.shift()));
+  });
+  await Promise.all(workers);
+  return rows.sort((a, b) => seeds.indexOf(a.seed) - seeds.indexOf(b.seed));
+}
+
 (async () => {
-  const rows = (await Promise.all(SEEDS.map(measure)))
-    .sort((a, b) => SEEDS.indexOf(a.seed) - SEEDS.indexOf(b.seed));
+  const seeds = process.argv.slice(2).length ? process.argv.slice(2) : SEEDS;
+  const unknown = seeds.filter(s => !GOLDEN[s]);
+  if (unknown.length) { console.log('unknown seed(s): ' + unknown.join(', ')); process.exit(2); }
+  const rows = await runAll(seeds);
   let failed = 0;
   for (const row of rows) {
     const fails = check(row);
-    const detail = row.error ? '' : ` · roads ${row.roadTiles} · paved ${row.paved}/${row.routes} · smithies ${row.smithies} · tools ${row.tools.toFixed(0)} · pop ${row.population}`;
+    const detail = row.error ? '' : ` · roads ${row.roadTiles} · paved ${row.paved}/${row.routes} · smithies ${row.smithies} · tools ${row.tools.toFixed(0)} · pop ${row.population} · granaries ${row.granaries} · famines ${row.famines}/${row.famineDeaths} · realms ${row.realms} · wars ${row.wars} · towns taken ${row.townsTaken} · battles ${row.battles} · war deaths ${row.warDeaths}`;
     if (fails.length) {
       failed++;
       console.log(`FAIL ${row.seed}${detail}`);
@@ -64,6 +96,6 @@ function check(row) {
       console.log(`ok   ${row.seed}${detail}`);
     }
   }
-  console.log(failed ? `\n${failed} of ${SEEDS.length} seeds drifted from the recorded table.` : `\nAll ${SEEDS.length} seeds match the recorded table.`);
+  console.log(failed ? `\n${failed} of ${rows.length} seeds drifted from the recorded table.` : `\nAll ${rows.length} seeds match the recorded table.`);
   process.exit(failed ? 1 : 0);
 })();

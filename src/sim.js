@@ -244,7 +244,7 @@ function generate(seedText,W){
   const hasForest=near.some(t=>t.forest),hasOre=near.some(t=>t.resources.some(x=>x.includes('ore'))),hasFish=near.some(t=>t.terrain==='shallow');
   s.housing=Math.ceil(s.population/3);
   s.housingCapacity=s.population+Math.max(4,Math.ceil(s.population*.16));
-  s.granaryCapacity=Math.max(180,s.population*450);s.goodsCapacity=Math.max(20,s.population*5);
+  s.granaryCapacity=granaryCapacityFor(s);s.goodsCapacity=Math.max(20,s.population*5);
   s.woodCapacity=Math.max(25,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);
   s.births=0;s.naturalDeaths=0;s.foodSpoiled=0;s.foundedDay=1;s.annualFoodLedger={year:1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.abandoned=false;s.foodWasted=0;s.woodUsed=0;s.woodProduced=0;s.immigrants=0;s.emigrants=0;s.netMigration=0;s.migrationEvents=[];s.annualMigration={year:1,in:0,out:0};s.migrationHistory=[];
   for(let i=0;i<s.population;i++){
@@ -294,7 +294,9 @@ function generate(seedText,W){
   {name:'Generated population',ok:settlements.every(s=>s.people.length===s.population),detail:`${settlements.reduce((a,s)=>a+s.population,0)} named individuals generated`},
   {name:'Connected land mass',ok:connectedLand(tiles,W,H),detail:'Flood-fill checks the dominant traversable land region'}
  ];
- return {seedText,seed,W,H,tiles,settlements,checks,day:1,events:[],settlementEvents:[],tradeEvents:[],migrationEvents:[],initial:null,nextPersonId:personId+1,selectedId:settlements[0]?.id||null};
+ const w={seedText,seed,W,H,tiles,settlements,checks,day:1,events:[],settlementEvents:[],tradeEvents:[],migrationEvents:[],initial:null,nextPersonId:personId+1,selectedId:settlements[0]?.id||null,realms:[],wars:[],warEvents:[],warDeaths:0};
+ foundRealms(w);
+ return w;
 }
 function connectedLand(tiles,W,H){const land=t=>t&&!['deep','shallow'].includes(t.terrain),start=tiles.find(land);if(!start)return false;const seen=new Set([start.y*W+start.x]),q=[start];for(let i=0;i<q.length;i++){const t=q[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=t.x+dx,y=t.y+dy,idx=y*W+x,n=x>=0&&y>=0&&x<W&&y<H?tiles[idx]:null;if(land(n)&&!seen.has(idx)){seen.add(idx);q.push(n)}}}return seen.size>=tiles.filter(land).length*.7}
 function log(type,text){const event={day:world.day,type,text};world.events.unshift(event);if(world.events.length>250)world.events.length=250;if(type==='settlement'){world.settlementEvents.unshift({...event});if(world.settlementEvents.length>2000)world.settlementEvents.length=2000}}
@@ -349,7 +351,8 @@ function buildFacility(settlementId,kind,nearArg){
  const s=world.settlements.find(x=>x.id===settlementId),f=FACILITIES[kind];
  if(!s||!f||s.abandoned||!s.people.some(p=>p.alive))return {ok:false,reason:'The settlement is abandoned or unavailable.'};
  const near=nearArg||nearbyTiles(s);if(!f.requires(near,s))return {ok:false,reason:`Cannot build ${f.name}: this site lacks ${f.reason}.`};
- if(facilityCount(s,kind)>=1)return {ok:false,reason:`${s.name} already has a ${f.name}.`};
+ // Granaries are plural by nature: a town that fills its store raises another one.
+ if(facilityCount(s,kind)>=1&&kind!=='granary')return {ok:false,reason:`${s.name} already has a ${f.name}.`};
   // Dressed stone is masonry too, and a bloomery can burn six loads of ore into the iron an anvil
  // needs, so a mining town without a smelter can still raise a smithy.
  const missing=Object.entries(f.cost).filter(([k,v])=>haveFor(s,k)<v);
@@ -363,6 +366,16 @@ function buildFacility(settlementId,kind,nearArg){
  s.history.push(`Day ${world.day}: constructed ${f.name}; materials consumed: ${Object.entries(f.cost).map(([k,v])=>`${v} ${k}`).join(', ')}.`);
  log('trade',`CONSTRUCTION: ${s.name} built a ${f.name}. Materials consumed: ${Object.entries(f.cost).map(([k,v])=>`${v} ${k}`).join(', ')}.`);
  return {ok:true,reason:`Built ${f.name}. Construction materials were deducted from storage.`};
+}
+// A granary is the difference between a bad harvest and a famine. Storage used to be a flat four
+// hundred and fifty days per resident whatever a settlement had built, so the granary in the
+// investment list raised a ceiling nothing ever reached. A town without one can hold a season and
+// a little more — much less than that starves between harvests — and each granary adds another
+// hundred and twenty-five days per resident, which is what lets it carry a surplus through a bad
+// year instead of watching it rot.
+function granaryCapacityFor(s){
+ const pop=Math.max(0,s.population||0);
+ return Math.max(180,pop*210)+Math.max(0,facilityCount(s,'granary'))*Math.max(0,pop)*250;
 }
 function autonomousInvestment(s,near){
  if(s.abandoned||s.people.filter(p=>p.alive).length<5||world.day%15!==0)return;
@@ -380,7 +393,11 @@ function autonomousInvestment(s,near){
  if(pop>=12&&!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Do not let routine civic investment continually outrank the industrial chain.
  if(pop>=8&&!has('market')&&s.wood>=75)choices.push('market');
- if(farmers>0&&has('market')&&!has('granary')&&(s.foodSpoiled>0||s.foodWasted>0||s.food<pop*8))choices.push('granary');
+ // Storage is a building, not a constant: a settlement that is filling its granaries raises
+ // another, and one that has just eaten its last sack raises its first. Up to about two years'
+ // grain for a town of its size, so a large surplus goes into timber and smithies again.
+ const granaryLimit=Math.max(1,Math.ceil(pop/250));
+ if(farmers>0&&facilityCount(s,'granary')<granaryLimit&&(s.food>=granaryCapacityFor(s)*.9||s.food<pop*8))choices.push('granary');
  if(forest&&craft>0&&has('logging')&&!has('craft')&&s.wood>=10&&s.stone>=4)choices.push('craft');
  if(!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Build the mine before requiring miners; workers can only be assigned once it exists.
@@ -404,13 +421,13 @@ function autonomousInvestment(s,near){
   if(!(['logging','mine','granary'].includes(k)||(industrial.includes(k)?s.food>=pop*30:s.food>=pop*2)))continue;
   const f=FACILITIES[k];
   // Pre-filter on the real requirement and cost so a long candidate list costs no tile scans.
-  if(!f||has(k)||!f.requires(near,s))continue;
+  if(!f||(has(k)&&k!=='granary')||!f.requires(near,s))continue;
   if(Object.entries(f.cost).some(([key,v])=>haveFor(s,key)<v))continue;
   if(buildFacility(s.id,k,near).ok){chosen=k;break;}
  }
  if(!chosen)return;
  const b=s.businesses[s.businesses.length-1];b.autonomous=true;
- if(chosen==='granary')s.granaryCapacity=(s.granaryCapacity||pop*450)+pop*15;
+ if(chosen==='granary')s.granaryCapacity=granaryCapacityFor(s);
  if(chosen==='housing')s.housingCapacity=(s.housingCapacity||pop)+Math.max(4,Math.ceil(pop*.2));
  log('settlement',`LOCAL INVESTMENT: ${s.name}'s residents chose to build ${FACILITIES[chosen].name} because local conditions and available materials made it a priority.`);
 }
@@ -598,9 +615,241 @@ function worldUpkeep(w){
   }
  }
 }
+// ── Realms, claims and war ───────────────────────────────────────────────────────────────────
+// Settlements are not independent. Each answers to the crown whose seat it can reach soonest, a
+// crown claims the country within a day's ride of that seat, and crowns quarrel over the ground
+// between them. War is fought once a year by the men a realm can spare, armed with the tools it
+// has made, and it kills named residents rather than subtracting from a counter.
+const REALM_STYLES=['Crown','Reach','March','Dominion','Compact','League'];
+const REALM_COLOURS=['#6fa6c2','#d88773','#81956b','#d9b86c'];
+function realmById(w,id){return (w.realms||[]).find(r=>r.id===id)}
+function realmCapital(w,r){return w.settlements.find(s=>s.id===r.capitalId)}
+// Seats are the largest towns, spaced so the crowns do not stack on one another.
+function foundRealms(w){
+ w.realms=[];w.wars=w.wars||[];w.warEvents=w.warEvents||[];w.warsDeclared=w.warsDeclared||0;
+ const alive=w.settlements.filter(s=>s.people.some(p=>p.alive));
+ if(alive.length<2)return;
+ // Fewer, larger crowns make war possible: two or three realms can each field a levy.
+ const wanted=alive.length>=16?4:alive.length>=10?3:2,gap=Math.min(w.W,w.H)*.24,seats=[];
+ for(const s of alive.slice().sort((a,b)=>b.population-a.population)){
+  if(seats.length>=wanted)break;
+  if(seats.some(c=>Math.hypot(c.x-s.x,c.y-s.y)<gap))continue;
+  seats.push(s);
+ }
+ // A world that could only seat one crown has no politics in it at all, so a second seat is
+ // taken from the next largest town even where it breaks the spacing rule.
+ if(seats.length<2&&alive.length>=2){
+  const extra=alive.slice().sort((a,b)=>b.population-a.population).find(s=>!seats.includes(s));
+  if(extra)seats.push(extra);
+ }
+ for(let i=0;i<seats.length;i++){
+  const seat=seats[i],style=REALM_STYLES[(i+seat.x+seat.y)%REALM_STYLES.length];
+  w.realms.push({id:'realm-'+(i+1),name:`The ${style} of ${seat.name}`,culture:seat.culture,capitalId:seat.id,
+   colour:REALM_COLOURS[i%REALM_COLOURS.length],members:[],muster:0,levy:0,warWeariness:0,warsWon:0,warsLost:0,townsTaken:0,
+   battles:0,tributeIn:0,tributeOut:0,lastWarEnd:{},history:[]});
+ }
+ // Allegiance follows the ground: a town looks to the seat it could walk to soonest.
+ for(const s of alive){
+  let best=null;
+  for(const r of w.realms){
+   const c=realmCapital(w,r),d=Math.hypot(c.x-s.x,c.y-s.y);
+   if(!best||d<best.d)best={r,d};
+  }
+  best.r.members.push(s.id);s.realmId=best.r.id;
+ }
+ markContested(w);
+}
+// A site is contested when a rival seat is nearly as close as its own: that is the ground two
+// crowns both believe they hold.
+function markContested(w){
+ for(const s of w.settlements){
+  const own=w.realms.find(r=>r.id===s.realmId);
+  if(!own){s.contestedBy=[];continue}
+  const seat=realmCapital(w,own),mine=seat?Math.hypot(seat.x-s.x,seat.y-s.y):0;
+  s.contestedBy=w.realms.filter(r=>r!==own).filter(r=>{
+   const c=realmCapital(w,r);return !!c&&Math.hypot(c.x-s.x,c.y-s.y)<mine*1.35+3;
+  }).map(r=>r.id);
+ }
+}
+function armyStrength(w,r){
+ let pop=0,tools=0;
+ for(const id of r.members){
+  const s=w.settlements.find(x=>x.id===id);if(!s)continue;
+  pop+=s.people.filter(p=>p.alive).length;tools+=s.tools||0;
+ }
+ const equipment=1+Math.min(.5,tools/Math.max(1,pop)*1.5);
+ return Math.max(0,(r.muster||0))*equipment*(1+(r.warsWon||0)*.03)*(1-(r.warWeariness||0)*.004);
+}
+function killFighters(w,r,n){
+ let killed=0;
+ for(const id of r.members){
+  if(killed>=n)break;
+  const s=w.settlements.find(x=>x.id===id);if(!s)continue;
+  const pool=s.people.filter(p=>p.alive&&p.gender==='man'&&isWorkingAge(p));
+  for(const p of pool){if(killed>=n)break;p.alive=false;p.deathCause='war';s.warDeaths=(s.warDeaths||0)+1;killed++}
+ }
+ w.warDeaths=(w.warDeaths||0)+killed;
+ return killed;
+}
+function seizeSettlement(w,winner,loser){
+ const seat=realmCapital(w,winner);if(!seat)return null;
+ const reach=Math.min(w.W,w.H)*.45;
+ const taken=loser.members.map(id=>w.settlements.find(s=>s.id===id))
+  .filter(s=>s&&!s.abandoned&&s.id!==loser.capitalId&&Math.hypot(s.x-seat.x,s.y-seat.y)<=reach)
+  .sort((a,b)=>Math.hypot(a.x-seat.x,a.y-seat.y)-Math.hypot(b.x-seat.x,b.y-seat.y))[0];
+ if(!taken)return null;
+ loser.members=loser.members.filter(id=>id!==taken.id);
+ winner.members.push(taken.id);taken.realmId=winner.id;
+ taken.history.push(`Day ${w.day}: taken by the ${winner.name} from the ${loser.name}.`);
+ // A crown that has just lost its last town is gone now, not at the next muster. Left until
+ // then it held no settlements while still owning a war, and could even be recorded as the
+ // victor of one.
+ if(!loser.members.length){
+  for(const war of w.wars.filter(x=>x.a===loser.id||x.b===loser.id))endWar(w,war,`the ${loser.name} has no towns left to hold`);
+  w.realms=w.realms.filter(r=>r.id!==loser.id);
+ }
+ markContested(w);
+ return taken;
+}
+function declareWar(w,a,b){
+ const war={id:'war-'+w.wars.length+'-'+w.day,a:a.id,b:b.id,startDay:w.day,campaigns:0,winsA:0,winsB:0,casualtiesA:0,casualtiesB:0};
+ w.wars.push(war);w.warsDeclared=(w.warsDeclared||0)+1;
+ a.history.push(`Day ${w.day}: war declared on ${b.name}.`);b.history.push(`Day ${w.day}: ${a.name} declares war.`);
+ log('realm',`WAR: ${a.name} marches on ${b.name}. Both crowns call their levies, and the roads between them grow dangerous.`);
+}
+function endWar(w,war,reason){
+ w.wars=w.wars.filter(x=>x!==war);
+ const a=realmById(w,war.a),b=realmById(w,war.b);
+ if(a&&b){
+  a.lastWarEnd[b.id]=w.day;b.lastWarEnd[a.id]=w.day;
+  a.warWeariness=Math.max(0,(a.warWeariness||0)-25);b.warWeariness=Math.max(0,(b.warWeariness||0)-25);
+  // Terms go to the crown that won the fighting. Which army is larger today decides nothing a
+  // war already settled: a crown that lost every campaign was still being recorded as the
+  // victor, and collected tribute for it, whenever it kept the bigger muster.
+  const wa=war.winsA||0,wb=war.winsB||0;
+  const winner=!a.members.length?b:!b.members.length?a:(wa!==wb?(wa>wb?a:b):(armyStrength(w,a)>=armyStrength(w,b)?a:b)),loser=winner===a?b:a;
+  // The beaten crown pays in grain, taken out of its own granaries rather than invented.
+  const towns=loser.members.map(id=>w.settlements.find(s=>s.id===id)).filter(Boolean);
+  const food=towns.reduce((x,s)=>x+s.food,0);
+  const wm=winner.members.map(id=>w.settlements.find(s=>s.id===id)).filter(Boolean);
+  if(towns.length&&wm.length&&food>0){
+   const tribute=food*.08;
+   // Taken from each granary in proportion to what it holds. An even split asked a town with a
+   // week of grain for the same share as one with a year, and drove the small store below zero.
+   for(const s of towns)s.food=Math.max(0,s.food*(1-.08));
+   for(const s of wm)s.food+=tribute/wm.length;
+   winner.tributeIn=(winner.tributeIn||0)+tribute;loser.tributeOut=(loser.tributeOut||0)+tribute;
+  }
+  winner.warsWon=(winner.warsWon||0)+1;loser.warsLost=(loser.warsLost||0)+1;
+ }
+ const text=`PEACE: ${a?a.name:'a crown'} and ${b?b.name:'a crown'} make terms after ${war.campaigns} campaign${war.campaigns===1?'':'s'}; ${reason}.`;
+ log('realm',text);
+ w.warEvents.unshift({day:w.day,text,a:war.a,b:war.b});
+ if(w.warEvents.length>200)w.warEvents.length=200;
+}
+function battle(w,war,a,b){
+ const sa=armyStrength(w,a),sb=armyStrength(w,b);
+ // Numbers and equipment decide most of it; the rest is the day itself, fixed by the seed.
+ const luck=randAt(w.seed,war.startDay,war.campaigns+1,w.day);
+ const edge=(sa-sb)/Math.max(1,sa+sb)+(luck-.5)*.34;
+ const winner=edge>=0?a:b,loser=edge>=0?b:a;
+ const ratio=Math.max(sa,sb)/Math.max(1,Math.min(sa,sb));
+ const winnerLosses=Math.floor(winner.muster*.05);
+ const loserLosses=Math.floor(loser.muster*clamp(.12+.10*(ratio-1),.10,.30));
+ const kw=killFighters(w,winner,winnerLosses),kl=killFighters(w,loser,loserLosses);
+ war.campaigns++;
+ winner.battles=(winner.battles||0)+1;loser.battles=(loser.battles||0)+1;
+ if(winner===a){war.casualtiesA+=kw;war.casualtiesB+=kl}else{war.casualtiesB+=kw;war.casualtiesA+=kl}
+ winner.warWeariness=(winner.warWeariness||0)+10;loser.warWeariness=(loser.warWeariness||0)+16;
+ // War makes the road between the two seats unsafe for everyone, including caravans.
+ const seatW=realmCapital(w,winner),seatL=realmCapital(w,loser);
+ const route=seatW&&seatL?routeFor(seatW,seatL):null;
+ if(route)for(const i of route.path){const t=w.tiles[i];t.banditRisk=Math.min(.8,+(t.banditRisk||0)+.02)}
+ if(winner===a)war.winsA=(war.winsA||0)+1;else war.winsB=(war.winsB||0)+1;
+ const taken=edge>.18?seizeSettlement(w,winner,loser):null;
+ // Taking a town is not winning a war: counted together, every seizure read as a whole war and
+ // the world's war tally bore no relation to how many wars had been declared.
+ if(taken)winner.townsTaken=(winner.townsTaken||0)+1;
+ winner.history.push(`Day ${w.day}: held the field against ${loser.name}.`);
+ loser.history.push(`Day ${w.day}: lost the field to ${winner.name}.`);
+ const text=`BATTLE: ${winner.name} holds the field against ${loser.name} in campaign ${war.campaigns}; ${kl} of the beaten levy are dead and ${kw} of the victors.${taken?` ${taken.name} passes to the ${winner.name}.`:''}`;
+ log('realm',text);
+ w.warEvents.unshift({day:w.day,text,a:war.a,b:war.b});
+ if(w.warEvents.length>200)w.warEvents.length=200;
+}
+function warTick(w){
+ if(w.day%365!==182||!w.wars.length)return;
+ for(const war of w.wars.slice()){
+  const a=realmById(w,war.a),b=realmById(w,war.b);
+  if(!a||!b||!a.members.length||!b.members.length){endWar(w,war,'one crown has no towns left to field');continue}
+  if(war.campaigns>=8||a.warWeariness>=70||b.warWeariness>=70){endWar(w,war,'both crowns are too weary to continue');continue}
+  battle(w,war,a,b);
+ }
+}
+// Levies are raised monthly. A levied man must be fed away from the fields, so war costs grain.
+function musterRealms(w){
+ for(const r of w.realms){
+  const members=r.members.map(id=>w.settlements.find(s=>s.id===id)).filter(s=>s&&!s.abandoned&&s.people.some(p=>p.alive));
+  r.members=members.map(s=>s.id);
+  const atWar=w.wars.some(x=>x.a===r.id||x.b===r.id);
+  let fighting=0;
+  for(const s of members)fighting+=s.people.filter(p=>p.alive&&p.gender==='man'&&isWorkingAge(p)).length;
+  r.levy=atWar?.28:.10;
+  let muster=Math.floor(fighting*r.levy);
+  if(atWar&&members.length){
+   const food=members.reduce((a,s)=>a+s.food,0),need=muster*.4;
+   if(need>0&&food<need)muster=Math.floor(muster*Math.max(0,food/need));
+   const cost=(muster*.4)/members.length;
+   for(const s of members)s.food=Math.max(0,s.food-cost);
+  }
+  r.muster=muster;
+ }
+ // A crown whose last town has emptied no longer exists.
+ if(w.realms.some(r=>!r.members.length)){
+  w.realms=w.realms.filter(r=>r.members.length);
+  w.wars=w.wars.filter(x=>w.realms.some(r=>r.id===x.a)&&w.realms.some(r=>r.id===x.b));
+ }
+ // If a seat is lost the crown moves to its largest remaining town.
+ for(const r of w.realms){
+  const seat=realmCapital(w,r);
+  if(seat&&r.members.includes(seat.id)&&!seat.abandoned)continue;
+  const next=r.members.map(id=>w.settlements.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>b.population-a.population)[0];
+  if(next){r.capitalId=next.id;r.history.push(`Day ${w.day}: the seat of the crown moves to ${next.name}.`)}
+ }
+}
+// Kings look at their neighbours once a year. Close borders, standing levies and no recent war in
+// living memory are what a quarrel is made of; a hopeless mismatch is not worth declaring.
+function realmDiplomacy(w){
+ if(w.day<730||w.day%365!==0)return;
+ const free=w.realms.filter(r=>w.wars.every(x=>x.a!==r.id&&x.b!==r.id));
+ for(let i=0;i<free.length;i++)for(let j=i+1;j<free.length;j++){
+  const a=free[i],b=free[j];
+  if(w.wars.some(x=>(x.a===a.id&&x.b===b.id)||(x.a===b.id&&x.b===a.id)))continue;
+  const ca=realmCapital(w,a),cb=realmCapital(w,b);
+  if(!ca||!cb)continue;
+  const dist=Math.hypot(ca.x-cb.x,ca.y-cb.y);
+  if(dist>Math.min(w.W,w.H)*.9)continue;
+  if(a.lastWarEnd[b.id]&&w.day-a.lastWarEnd[b.id]<365*20)continue;
+  const sa=armyStrength(w,a),sb=armyStrength(w,b);
+  if(sa<4||sb<4)continue;
+  // A crown does not march on a neighbour it could not out-fight in a generation; it will still
+  // attack one several times weaker, which is how a small realm loses ground rather than a battle.
+  if(Math.max(sa,sb)/Math.max(1,Math.min(sa,sb))>6)continue;
+  const chance=clamp((dist<22?.10:.04)+(sa+sb>120?.02:0),.03,.14);
+  if(randAt(w.seed,ca.x*13+ca.y,cb.x*7+cb.y,w.day)<chance)declareWar(w,a,b);
+ }
+}
+function realmTick(w){
+ if(!w.realms||!w.realms.length)foundRealms(w);
+ if(!w.wars)w.wars=[];
+ if(w.day%30===0)musterRealms(w);
+ if(w.day%365===0){markContested(w);realmDiplomacy(w)}
+ warTick(w);
+}
 function simulateDay(){
  const w=world;w.day++;
  worldUpkeep(w);
+ realmTick(w);
  const seasonDay=w.day%90,harvestWindow=seasonDay>=60&&seasonDay<80;
  for(const s of w.settlements){
   if(s.abandoned){s.lastProduction={food:0,timber:0,stone:0,ore:0,planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0};s.farmers=s.loggers=s.miners=s.craftspeople=s.traders=s.guards=0;continue;}
@@ -657,11 +906,46 @@ function simulateDay(){
   const isFoodShort=(foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
   if(isFoodShort){
    s.foodShortageDays++;const deficit=foodNeed-foodUsed;
-   for(const p of alive)p.health=Math.max(0,p.health-(deficit/Math.max(1,pop))*4.5);
+   // Hunger weakens rather than executes: at this rate a resident with nothing at all lasts some
+   // six weeks, which gives the famine its own mortality instead of burying the whole town before
+   // the famine is even declared.
+   for(const p of alive)p.health=Math.max(0,p.health-(deficit/Math.max(1,pop))*1.2);
    if(s.foodShortageDays===1||s.foodShortageDays%7===0)log('food',`${s.name} has a food shortage on day ${w.day}; ${Math.floor(s.food)} food units remain.`);
+   // A shortage that runs on becomes a famine. The stores are gone, the weakest eat last, and
+   // the settlement records what it buried before the next harvest came in.
+   // Ten days, not thirty: outright hunger drains a resident's health fast enough to kill inside
+   // a fortnight, so a month-long threshold would have been passed only by towns whose people
+   // were already dead.
+   if(s.foodShortageDays>=10){
+    if(!(s.famineDays>0)){
+     s.famineStartedDay=w.day;s.famineCount=(s.famineCount||0)+1;w.famines=(w.famines||0)+1;
+     s.history.push(`Day ${w.day}: famine begins; ${Math.floor(s.food)} food remains for ${pop} residents.`);
+     log('food',`FAMINE — ${s.name} has gone ${s.foodShortageDays} days without enough grain for ${pop} residents. Households are eating seed corn and the weakest are dying first.`);
+    }
+    s.famineDays=(s.famineDays||0)+1;s.famineDaysTotal=(s.famineDaysTotal||0)+1;
+    if(w.day%7===0){
+     // Children and those past working age die at a rate set by how far short the day's grain fell.
+     const weak=alive.filter(p=>p.alive&&(p.age<raceProfile(p.race).workStart||p.age>raceProfile(p.race).workEnd));
+     // At most a tenth of the weakest a week: a famine that took most of them at once would be
+     // an execution rather than a hard year.
+     const severity=clamp(deficit/Math.max(1,foodNeed),.01,.10);
+     const toll=Math.min(weak.length,Math.max(1,Math.floor(weak.length*severity)));
+     const order=weak.slice().sort((a,b)=>randAt(w.seed,Number(String(a.id).replace('person-',''))||1,s.y,w.day)-randAt(w.seed,Number(String(b.id).replace('person-',''))||2,s.y,w.day));
+     for(const p of order.slice(0,toll)){
+      p.alive=false;p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;w.famineDeaths=(w.famineDeaths||0)+1;
+      log('people',`${p.name} (${p.race}, age ${p.age}) of ${s.name} dies in the famine — cause: starvation.`);
+     }
+    }
+   }
    for(const p of alive){if(p.health<=0&&p.alive){p.alive=false;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;log('people',`${p.name} of ${s.name} has died after prolonged food deprivation — cause: starvation.`)}
    }
-  }else{s.foodShortageDays=Math.max(0,s.foodShortageDays-1);for(const p of alive)p.health=Math.min(100,p.health+.12)}
+  }else{s.foodShortageDays=Math.max(0,s.foodShortageDays-1);for(const p of alive)p.health=Math.min(100,p.health+.12);
+   if((s.famineDays||0)>0&&s.foodShortageDays===0){
+    s.history.push(`Day ${w.day}: the famine ends after ${s.famineDays} days; ${s.famineDeaths||0} residents were buried.`);
+    log('food',`The famine in ${s.name} is over after ${s.famineDays} days. ${s.famineDeaths||0} residents died of hunger.`);
+    s.famineDays=0;s.famineEndedDay=w.day;
+   }
+  }
   // Adaptive labour: persistent food surplus releases farmers to viable local work;
   // food pressure brings workers back. The 90-day reserve prevents reacting to a single bumper harvest.
   s.foodSurplusDays=s.food>pop*180&&!isFoodShort?(s.foodSurplusDays||0)+1:Math.max(0,(s.foodSurplusDays||0)-2);
@@ -935,11 +1219,14 @@ function simulateDay(){
    }
   }
   s.population=s.people.filter(p=>p.alive).length;
-  if(s.population===0&&!s.abandoned){s.abandoned=true;s.abandonedDay=w.day;s.history.push(`Abandoned on day ${w.day}; no living residents remain at the site.`);log('settlement',`ABANDONED — ${s.name} has no living residents on day ${w.day}. Its buildings and claim to the land remain in the historical record.`);log('people',`${s.name} has become abandoned; its fields and buildings remain on the map.`);}
+  if(s.population===0&&!s.abandoned){s.abandoned=true;s.abandonedDay=w.day;
+   // An emptied site closes its famine here: the abandoned branch skips the recovery path, so a
+   // town that starved out would otherwise still be reported as in famine forever.
+   if((s.famineDays||0)>0){s.famineDays=0;s.famineEndedDay=w.day;s.history.push(`Day ${w.day}: the famine ends with the site; no residents remain.`)}s.history.push(`Abandoned on day ${w.day}; no living residents remain at the site.`);log('settlement',`ABANDONED — ${s.name} has no living residents on day ${w.day}. Its buildings and claim to the land remain in the historical record.`);log('people',`${s.name} has become abandoned; its fields and buildings remain on the map.`);}
   s.housing=Math.ceil(s.population/3);
   s.housingCapacity=Math.max(s.housingCapacity,s.population+Math.max(0,Math.ceil(s.initialPopulation*.16)));
   // Capacity scales with actual population, and any surplus beyond safe storage is lost rather than compounding forever.
-  s.granaryCapacity=Math.max(180,s.population*450);s.woodCapacity=Math.max(20,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);s.goodsCapacity=Math.max(20,s.population*5);
+  s.granaryCapacity=granaryCapacityFor(s);s.woodCapacity=Math.max(20,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);s.goodsCapacity=Math.max(20,s.population*5);
   if(s.food>s.granaryCapacity){s.foodWasted+=s.food-s.granaryCapacity;s.food=s.granaryCapacity}
   if(s.wood>s.woodCapacity)s.wood=s.woodCapacity;
   if(s.stone>s.stoneCapacity)s.stone=s.stoneCapacity;
@@ -970,7 +1257,11 @@ function simulateDay(){
    const pop=popOf(s),stock=Math.max(0,Number(s[r.stock])||0);
    const target=Math.max(1,r.need(pop));
    const stockPressure=1.45-stock/target;
-   const foodUrgency=(r.key==='food'&&stock<pop*3)?Math.min(1.1,(pop*3-stock)/Math.max(1,pop*3)):.0;
+   // Grain is priced by the days it covers, not by an absolute stock. A town whose granary is
+   // full is cheap to feed; one drawing down its last weeks climbs steeply, and a town actually
+   // in famine bids whatever it has.
+   const cover=stock/Math.max(1,pop);
+   const foodUrgency=r.key==='food'?clamp((60-cover)/60,0,1)*1.15+((s.famineDays||0)>0?.6:0):0;
    const chainNeed=(r.key==='charcoal'&&s.ore>pop*.08)?.18:(r.key==='tools'&&s.planks>pop*.1)?.12:0;
    return clamp(stockPressure+foodUrgency+chainNeed,.45,4.0);
   };
@@ -980,7 +1271,10 @@ function simulateDay(){
    s.priceHistory=s.priceHistory||[];
    for(const r of defs){
     const raw=scarcity(s,r),previous=Number(s.market[r.key])||raw;
-    s.market[r.key]=clamp(previous*.62+raw*.38,.45,4.0);
+    // Scarcity is noticed at once and forgotten slowly: grain rises on a short week and only
+    // eases once the granary has actually refilled.
+    const pull=r.key==='food'?(raw>previous?.55:.22):.38;
+    s.market[r.key]=clamp(previous*(1-pull)+raw*pull,.45,4.0);
     if(Math.abs(s.market[r.key]-previous)>=.15){
      s.priceHistory.unshift({day:w.day,resource:r.key,old:Math.round(previous*100)/100,new:Math.round(s.market[r.key]*100)/100,stock:Math.round((Number(s[r.stock])||0)*10)/10});
      if(s.priceHistory.length>100)s.priceHistory.length=100;
