@@ -44,6 +44,10 @@ function createSandbox(){
     document,
     setTimeout(fn){ timers.push(fn); return timers.length; },
     clearTimeout(){},
+    // The page's clock never fires here: stubbed like a paused timer, which is what a
+    // headless run wants.
+    setInterval(){ return 0; },
+    clearInterval(){},
     alert(){},
     addEventListener(){},
     console
@@ -55,6 +59,8 @@ function createSandbox(){
     console,
     setTimeout: window.setTimeout,
     clearTimeout(){},
+    setInterval: window.setInterval,
+    clearInterval: window.clearInterval,
     alert(){},
     Blob: class { constructor(parts){ this.parts = parts; } },
     URL: { createObjectURL(){ return 'blob:stub'; }, revokeObjectURL(){} }

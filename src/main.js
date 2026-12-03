@@ -1,2 +1,2 @@
-window.__ashesDebug={getWorld:()=>world,advance,regenerate:run,buildFacility,facilityCount,FACILITIES,autonomousInvestment};
+window.__ashesDebug={getWorld:()=>world,advance,regenerate:run,buildFacility,facilityCount,FACILITIES,autonomousInvestment,setRunning,clockTick,caravanRoutes,followCaravan,routePathFor};
 run();
