@@ -880,14 +880,26 @@ function simulateDay(){
   // granary ships its surplus away it sits just under that line permanently. Willowwickford lost
   // both of its loggers this way on days 8963-8964 with a full stand beside it.
   const keepLogger=(s.timberCrisisDays||0)>0||s.loggers<=1;
+  // And the workshop's last hand is not sent to the fields either: a hungry year that empties the
+  // smithy leaves the town without tools for the next twenty, which is a worse famine than the one
+  // it was answering. A settlement keeps one craftsperson while it has a workshop to work in.
+  const keepCraft=facilityCount(s,'craft')>0&&(s.craftspeople||0)<=1;
   if(pop>0&&s.food<pop*120&&s.farmers<minimumFoodFarmers){
-   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger'));
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson'));
    if(spare)spare.occupation='farmer';
   }
   s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
   s.fields=Math.min(Math.max(0,Math.round(s.farmers*1.0)),Math.max(0,foodTargetFields));
   const foodCap=Math.max(180,pop*450),woodCap=Math.max(20,pop*8);
-  if(seasonDay===60){s.currentHarvestQuality=.65+randAt(w.seed,s.x,s.y,Math.floor(w.day/90)+80)*.70;if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)}
+  if(seasonDay===60){
+   // Weather is regional. A poor season is poor across the map, so a neighbour's surplus cannot
+   // cover it and a granary is the only insurance; each settlement still varies a little within
+   // the season, which is why one town can starve while the next scrapes through.
+   const season=Math.floor(w.day/90);
+   w.seasonQuality=.60+randAt(w.seed,season,17,23)*.72;
+   s.currentHarvestQuality=clamp(w.seasonQuality*(.85+randAt(w.seed,s.x,s.y,season+80)*.30),.35,1.45);
+   if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)
+  }
   const harvestQuality=s.currentHarvestQuality||1;
   const farmOutput=harvestWindow?s.fields*34*(.72+fertility*.5)*harvestQuality:0;
   const dailyProduction={food:farmOutput,timber:0,stone:0,ore:0,planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0};
@@ -916,7 +928,11 @@ function simulateDay(){
    // Ten days, not thirty: outright hunger drains a resident's health fast enough to kill inside
    // a fortnight, so a month-long threshold would have been passed only by towns whose people
    // were already dead.
-   if(s.foodShortageDays>=10){
+   // One famine a year at most: a town that has just buried its dead in a hungry season does not
+   // declare a second famine six weeks later, and without this a town in chronic hunger reported
+   // twenty-five separate famines for what was one long crisis.
+   const famineCooled=!s.famineEndedDay||w.day-s.famineEndedDay>=365;
+   if(s.foodShortageDays>=10&&famineCooled){
     if(!(s.famineDays>0)){
      s.famineStartedDay=w.day;s.famineCount=(s.famineCount||0)+1;w.famines=(w.famines||0)+1;
      s.history.push(`Day ${w.day}: famine begins; ${Math.floor(s.food)} food remains for ${pop} residents.`);
@@ -985,7 +1001,7 @@ function simulateDay(){
     if(facilityCount(s,'charcoal')>0&&s.craftspeople<1&&s.loggers<1){const worker=workers.find(p=>['labourer','trader','guard'].includes(p.occupation));if(worker)worker.occupation=forestSite?'logger':'craftsperson';}
    }
    if(s.foodPressureDays>=10){
-    const candidate=workers.find(p=>p.occupation==='labourer')||workers.find(p=>['trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&p.occupation!=='farmer');
+    const candidate=workers.find(p=>p.occupation==='labourer')||workers.find(p=>['trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&p.occupation!=='farmer'&&!(keepCraft&&p.occupation==='craftsperson'));
     if(candidate){candidate.occupation='farmer';s.farmers++;s.farmersReassigned=(s.farmersReassigned||0)+1;s.foodPressureDays=0;log('settlement',`LABOUR SHIFT: ${s.name} assigns ${candidate.name} to farming because food reserves are under pressure.`)}
    }else if(s.foodSurplusDays>=45){
     const hasForest=nearby.some(t=>t.forest||(t.treeStock||0)>3);

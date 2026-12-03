@@ -10,8 +10,9 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30372c 0,#171b18 58%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:1px solid #716744;background:#5a4c2e;color:#fff1cf;padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer;touch-action:manipulation}button.secondary{background:#343b31;border-color:#5a6253;color:var(--ink)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:not-allowed}
 header{padding:17px 15px 12px;border-bottom:1px solid var(--line);background:#151915eF;position:sticky;top:0;z-index:5;backdrop-filter:blur(8px)}.kicker{color:var(--gold);font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;font-weight:800}h1{font-family:Georgia,serif;font-size:clamp(1.4rem,5vw,2rem);line-height:1.05;margin:6px 0}.subtitle{color:var(--muted);font-size:.88rem}
 main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-columns:minmax(0,1fr);gap:13px}.panel{background:linear-gradient(145deg,#292e27,#20251f);border:1px solid var(--line);border-radius:15px;padding:13px;box-shadow:0 8px 22px #0003}h2{font-family:Georgia,serif;font-size:1.22rem;margin:0 0 11px}h3{font-size:1rem;margin:0 0 8px}.small{font-size:.8rem;color:var(--muted);line-height:1.45}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field label{display:block;color:var(--muted);font-size:.77rem;margin-bottom:5px}.field input,.field select{width:100%;min-width:0;background:#151915;color:var(--ink);border:1px solid #606653;border-radius:9px;padding:10px}.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.mapwrap{overflow:auto;background:#121612;border:1px solid #505747;border-radius:10px;padding:6px;margin-top:12px}canvas{display:block;width:100%;height:auto;image-rendering:pixelated}.mapcaption{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.78rem;margin-top:8px}.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.legend span{display:flex;align-items:center;gap:4px;font-size:.73rem;color:var(--muted)}.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.stat{background:#171b17;border:1px solid #3f473b;border-radius:10px;padding:9px}.stat strong{display:block;font-size:1.2rem;color:var(--gold)}.stat span{font-size:.76rem;color:var(--muted)}.scroll{max-height:330px;overflow:auto}.settlement{padding:13px;background:#171b17;border:1px solid #3c4438;border-radius:12px;margin-bottom:10px;display:grid;gap:11px}.settlementhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.settlementhead strong{display:block;color:var(--gold);font-size:1.08rem;line-height:1.2;margin-bottom:4px}.settlementhead .small{font-size:.76rem}.settlementsection{border-top:1px solid #343c32;padding-top:9px}.sectionlabel{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-bottom:7px}.popgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.popcell{background:#222821;border:1px solid #333c31;border-radius:8px;padding:8px}.popcell strong{display:block;font-size:1.15rem;color:var(--ink);font-variant-numeric:tabular-nums}.popcell span{display:block;font-size:.7rem;color:var(--muted)}.jobgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.job{display:flex;align-items:center;gap:7px;font-size:.82rem}.job strong{color:var(--ink);min-width:17px}.resgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}.resrow{min-width:0}.resrowtop{display:flex;justify-content:space-between;gap:6px;font-size:.77rem;margin-bottom:4px}.resrowtop span:first-child{color:var(--ink)}.resrowtop span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}.bar{height:7px;background:#101410;border-radius:99px;overflow:hidden;margin:0}.bar span{display:block;height:100%;background:#81956b;border-radius:99px}.bar span.low{background:#d88773}.settlementmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;font-size:.78rem;color:var(--muted)}.economyitem{display:flex;align-items:center;gap:8px;min-width:0;background:#20251f;border:1px solid #343c32;border-radius:8px;padding:8px}.economyitem .econicon{font-size:1.15rem;flex:0 0 24px;text-align:center}.economyitem .econvalue{font-size:1rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;min-width:20px}.economyitem .econlabel{min-width:0;line-height:1.25}.economyitem .econlabel small{display:block;color:var(--muted);font-size:.68rem;margin-top:2px}@media(max-width:380px){.settlementmeta{grid-template-columns:1fr}.economyitem{padding:7px}}.pill{display:inline-block;font-size:.72rem;border:1px solid #59624e;color:#c6d2b6;padding:5px 8px;border-radius:99px;white-space:nowrap}.pill.warn{border-color:#92614e;color:#f1b5a3;background:#392720}.pill.dead{border-color:#64645b;color:#b6b09e;background:#222520}.buildmenu{border-top:1px solid #343c32;padding-top:9px}.buildmenu summary{cursor:pointer;color:var(--gold);font-weight:800}.buildmenu .jobgrid{margin-top:8px}.buildmenu button{font-size:.78rem;text-align:left;padding:8px}.buildmenu button small{color:var(--muted);font-size:.68rem}.settlement .actions{margin-top:0}.settlement .actions button{width:100%;padding:11px}.logitem{padding:8px 9px;border-left:2px solid #716744;background:#171b17;margin-bottom:7px;font-size:.83rem;line-height:1.4}.logitem strong{color:var(--gold)}.good{color:#a9c58d}.bad{color:#e2a18d}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:7px 10px;font-size:.8rem}.tabs button.active{background:#7b683b}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.8rem}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid #3b4338}th{color:var(--muted);font-weight:650}td.num{text-align:right;font-variant-numeric:tabular-nums}footer{text-align:center;color:var(--muted);font-size:.75rem;padding:0 14px 24px}
-.menubar{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}.menubar button{padding:8px 11px;border-radius:9px}section[hidden],.inspectView[hidden]{display:none}.chronicle{max-height:360px;overflow:auto;display:grid;gap:7px}.chronicle .logitem{margin:0}
-@media(min-width:850px){main{grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);align-items:start}.mapPanel{grid-row:span 2}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.menubar{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 11px}.menubar button{padding:8px 11px;border-radius:9px}
+@media(max-width:560px){.menubar{gap:6px}.menubar button{flex:1 1 calc(50% - 6px);padding:9px 6px;font-size:.83rem}}section[hidden],.menuView[hidden],.inspectView[hidden]{display:none}.menuView{display:grid;gap:10px;margin-top:4px}.panel{scroll-margin-top:96px}.chronicle{max-height:360px;overflow:auto;display:grid;gap:7px}.chronicle .logitem{margin:0}
+@media(min-width:850px){main{grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr);align-items:start}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -51,26 +52,36 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 <button id="menu-migration" class="secondary" data-view="migration" aria-pressed="false">Migration</button>
 </div>
 <p class="small" id="recordSummary"></p>
-</section>
-<section class="panel" id="view-settlements">
+<div class="menuView" id="view-settlements">
 <h2>Settlements</h2>
 <div id="settlements" class="scroll"></div>
-</section>
-<section class="panel" id="view-realms" hidden>
+</div>
+<div class="menuView" id="view-realms" hidden>
 <h2>Realms &amp; war</h2>
 <p class="small" id="realmSummary"></p>
 <div id="realms" class="scroll"></div>
-</section>
-<section class="panel" id="view-log" hidden>
+</div>
+<div class="menuView" id="view-log" hidden>
 <h2>Daily event log</h2>
 <div class="tabs"><button class="active" data-filter="births">Births</button><button class="secondary" data-filter="deaths">Deaths</button><button class="secondary" data-filter="emigration">Emigration</button></div>
 <div id="log" class="scroll"></div>
-</section>
-<section class="panel" id="view-trade" hidden>
+</div>
+<div class="menuView" id="view-trade" hidden>
 <h2>Regional trade ledger</h2>
 <p class="small">Completed barter exchanges and emergency surplus transfers. No coins are used; all recorded quantities come from real inventories.</p>
 <div class="controls"><div class="field"><label for="tradeFilter">Resource filter</label><select id="tradeFilter"><option value="all">All resources</option><option value="food">Food</option><option value="wood">Timber</option><option value="stone">Stone</option><option value="ore">Ore</option><option value="planks">Planks</option><option value="charcoal">Charcoal</option><option value="cutStone">Cut stone</option><option value="metalBars">Metal bars</option><option value="tools">Tools</option><option value="furniture">Furniture</option></select></div><div class="field"><label for="tradeSettlementFilter">Settlement filter</label><select id="tradeSettlementFilter"><option value="all">All settlements</option></select></div></div>
 <div id="tradeSummary" class="small" style="margin:8px 0"></div><div id="tradeLedger" class="scroll"></div>
+</div>
+<div class="menuView" id="view-relocations" hidden>
+<h2>Relocations &amp; abandonments</h2>
+<p class="small">Communities that reached crisis, relocated, or disappeared. Recorded as they happen, whether or not anyone is watching.</p>
+<div id="settlementLogSummary" class="small" style="margin:8px 0"></div><div id="settlementLog" class="scroll"></div>
+</div>
+<div class="menuView" id="view-migration" hidden>
+<h2>Migration ledger</h2>
+<p class="small">Individual residents moving between communities under food pressure, and whether their trade was in demand at the destination.</p>
+<div id="migrationSummary" class="small" style="margin:8px 0"></div><div id="migrationLedger" class="scroll"></div>
+</div>
 </section>
 <section class="panel">
 <h2>Selected settlement</h2>
@@ -87,16 +98,6 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 <div id="inspect-land" class="inspectView" hidden></div>
 <div id="inspect-residents" class="inspectView" hidden></div>
 <div id="inspect-chronicle" class="inspectView" hidden></div>
-</section>
-<section class="panel" id="view-relocations" hidden>
-<h2>Relocations &amp; abandonments</h2>
-<p class="small">Communities that reached crisis, relocated, or disappeared. Recorded as they happen, whether or not anyone is watching.</p>
-<div id="settlementLogSummary" class="small" style="margin:8px 0"></div><div id="settlementLog" class="scroll"></div>
-</section>
-<section class="panel" id="view-migration" hidden>
-<h2>Migration ledger</h2>
-<p class="small">Individual residents moving between communities under food pressure, and whether their trade was in demand at the destination.</p>
-<div id="migrationSummary" class="small" style="margin:8px 0"></div><div id="migrationLedger" class="scroll"></div>
 </section>
 </main>
 <footer>World Simulator Foundation 13.3 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
@@ -989,14 +990,26 @@ function simulateDay(){
   // granary ships its surplus away it sits just under that line permanently. Willowwickford lost
   // both of its loggers this way on days 8963-8964 with a full stand beside it.
   const keepLogger=(s.timberCrisisDays||0)>0||s.loggers<=1;
+  // And the workshop's last hand is not sent to the fields either: a hungry year that empties the
+  // smithy leaves the town without tools for the next twenty, which is a worse famine than the one
+  // it was answering. A settlement keeps one craftsperson while it has a workshop to work in.
+  const keepCraft=facilityCount(s,'craft')>0&&(s.craftspeople||0)<=1;
   if(pop>0&&s.food<pop*120&&s.farmers<minimumFoodFarmers){
-   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger'));
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson'));
    if(spare)spare.occupation='farmer';
   }
   s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
   s.fields=Math.min(Math.max(0,Math.round(s.farmers*1.0)),Math.max(0,foodTargetFields));
   const foodCap=Math.max(180,pop*450),woodCap=Math.max(20,pop*8);
-  if(seasonDay===60){s.currentHarvestQuality=.65+randAt(w.seed,s.x,s.y,Math.floor(w.day/90)+80)*.70;if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)}
+  if(seasonDay===60){
+   // Weather is regional. A poor season is poor across the map, so a neighbour's surplus cannot
+   // cover it and a granary is the only insurance; each settlement still varies a little within
+   // the season, which is why one town can starve while the next scrapes through.
+   const season=Math.floor(w.day/90);
+   w.seasonQuality=.60+randAt(w.seed,season,17,23)*.72;
+   s.currentHarvestQuality=clamp(w.seasonQuality*(.85+randAt(w.seed,s.x,s.y,season+80)*.30),.35,1.45);
+   if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)
+  }
   const harvestQuality=s.currentHarvestQuality||1;
   const farmOutput=harvestWindow?s.fields*34*(.72+fertility*.5)*harvestQuality:0;
   const dailyProduction={food:farmOutput,timber:0,stone:0,ore:0,planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0};
@@ -1025,7 +1038,11 @@ function simulateDay(){
    // Ten days, not thirty: outright hunger drains a resident's health fast enough to kill inside
    // a fortnight, so a month-long threshold would have been passed only by towns whose people
    // were already dead.
-   if(s.foodShortageDays>=10){
+   // One famine a year at most: a town that has just buried its dead in a hungry season does not
+   // declare a second famine six weeks later, and without this a town in chronic hunger reported
+   // twenty-five separate famines for what was one long crisis.
+   const famineCooled=!s.famineEndedDay||w.day-s.famineEndedDay>=365;
+   if(s.foodShortageDays>=10&&famineCooled){
     if(!(s.famineDays>0)){
      s.famineStartedDay=w.day;s.famineCount=(s.famineCount||0)+1;w.famines=(w.famines||0)+1;
      s.history.push(`Day ${w.day}: famine begins; ${Math.floor(s.food)} food remains for ${pop} residents.`);
@@ -1094,7 +1111,7 @@ function simulateDay(){
     if(facilityCount(s,'charcoal')>0&&s.craftspeople<1&&s.loggers<1){const worker=workers.find(p=>['labourer','trader','guard'].includes(p.occupation));if(worker)worker.occupation=forestSite?'logger':'craftsperson';}
    }
    if(s.foodPressureDays>=10){
-    const candidate=workers.find(p=>p.occupation==='labourer')||workers.find(p=>['trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&p.occupation!=='farmer');
+    const candidate=workers.find(p=>p.occupation==='labourer')||workers.find(p=>['trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&p.occupation!=='farmer'&&!(keepCraft&&p.occupation==='craftsperson'));
     if(candidate){candidate.occupation='farmer';s.farmers++;s.farmersReassigned=(s.farmersReassigned||0)+1;s.foodPressureDays=0;log('settlement',`LABOUR SHIFT: ${s.name} assigns ${candidate.name} to farming because food reserves are under pressure.`)}
    }else if(s.foodSurplusDays>=45){
     const hasForest=nearby.some(t=>t.forest||(t.treeStock||0)>3);
@@ -1565,7 +1582,7 @@ function followCaravan(key){
 function renderRealms(){
  const realms=world.realms||[],wars=world.wars||[];
  const contested=world.settlements.filter(s=>s.contestedBy&&s.contestedBy.length).length;
- $('realmSummary').textContent=`${realms.length} crowns · ${wars.length} war${wars.length===1?'':'s'} in progress · ${contested} settlements claimed by more than one crown · ${world.warDeaths||0} residents have died in battle`;
+ $('realmSummary').textContent=`${realms.length} crown${realms.length===1?'':'s'} · ${wars.length} war${wars.length===1?'':'s'} in progress · ${contested} settlement${contested===1?'':'s'} claimed by more than one crown · ${world.warDeaths||0} residents have died in battle`;
  $('realms').innerHTML=realms.length?realms.map(r=>{
   const members=(r.members||[]).map(id=>world.settlements.find(s=>s.id===id)).filter(Boolean);
   const pop=members.reduce((a,s)=>a+s.people.filter(p=>p.alive).length,0);
@@ -1626,7 +1643,7 @@ function stats(){
 function renderSettlements(){
  const resource=(label,value,cap)=>{const pct=cap>0?clamp(value/cap*100,0,100):0;return `<div class="resrow"><div class="resrowtop"><span>${label}</span><span>${Number(value).toFixed(1).replace(/\.0$/,"")} / ${Number(cap).toFixed(1).replace(/\.0$/,"")}</span></div><div class="bar"><span class="${pct<15?'low':''}" style="width:${pct}%"></span></div></div>`};
  $('settlements').innerHTML=world.settlements.map(s=>{
-  const alive=s.people.filter(p=>p.alive),pop=alive.length,men=alive.filter(p=>p.gender==='man').length,women=alive.filter(p=>p.gender==='woman').length,children=alive.filter(p=>p.age<raceProfile(p.race).workStart).length,elderly=alive.filter(p=>p.age>=68).length,need=Math.max(1,pop*.19),cover=pop? s.food/need:0,bar=clamp(cover/30*100,0,100),abandoned=s.abandoned||pop===0;
+  const alive=s.people.filter(p=>p.alive),pop=alive.length,men=alive.filter(p=>p.gender==='man').length,women=alive.filter(p=>p.gender==='woman').length,children=alive.filter(p=>p.age<raceProfile(p.race).workStart).length,elderly=alive.filter(p=>p.age>=68).length,need=Math.max(1,pop*2),cover=pop? s.food/need:0,bar=clamp(cover/30*100,0,100),abandoned=s.abandoned||pop===0;
   const workshopTypes={logging:{icon:'🪵',label:'Timber yards'},mine:{icon:'⛏️',label:'Mines'},stonework:{icon:'🪨',label:'Stoneworks'},craft:{icon:'🔨',label:'Workshops'},smelter:{icon:'🔥',label:'Smelters'},blacksmith:{icon:'⚒️',label:'Blacksmiths'},furniture:{icon:'🪑',label:'Furniture workshops'}};
   const workshopCounts={};for(const b of (s.businesses||[])){if(workshopTypes[b.kind])workshopCounts[b.kind]=(workshopCounts[b.kind]||0)+1;}
   const workshopEntries=Object.entries(workshopCounts).map(([kind,count])=>`<div class="job"><span>${workshopTypes[kind].icon}</span><strong>${abandoned?0:count}</strong> ${workshopTypes[kind].label}</div>`).join('');
@@ -1722,7 +1739,9 @@ function chronicleEntries(s){
  for(const entry of s.history||[]){
   const text=String(entry),m=/^Day (\d+):\s*([\s\S]*)$/.exec(text);
   if(m)out.push({day:Number(m[1]),text:m[2]});
-  else out.push({day:null,text});
+  // The only undated entries a settlement writes are the two it is founded with, so they are
+  // dated from its founding rather than shown as "undated".
+  else out.push({day:Number(s.foundedDay)||1,text});
  }
  return out.sort((a,b)=>(b.day||0)-(a.day||0));
 }
@@ -1744,7 +1763,7 @@ function selectSettlement(id){
  const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
  const resources=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]].map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);
  set('inspect-overview',`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${paved?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Food units</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div>`);
- set('inspect-economy',`<h3>Economy</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(s.food/Math.max(1,alive.length*.19))} days; ${granaries} granar${granaries===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units.${(s.famineDays||0)>0?` <strong>Famine: ${s.famineDays} days, ${s.famineDeaths||0} dead.</strong>`:(s.famineCount?` ${s.famineCount} famine${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p>`);
+ set('inspect-economy',`<h3>Economy</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(s.food/Math.max(1,alive.length*2))} days; ${granaries} granar${granaries===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units.${(s.famineDays||0)>0?` <strong>Famine: ${s.famineDays} days, ${s.famineDeaths||0} dead.</strong>`:(s.famineCount?` ${s.famineCount} famine${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p>`);
  set('inspect-land',`<h3>Land around the walls</h3><p class="small">${resources.length?resources.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby'}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${(s.businesses||[]).map(b=>`${b.name}${b.constructedDay?` (built ${fmtDay(b.constructedDay)})`:' (existing infrastructure)'}`).join(' · ')}</p>`);
  set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
  set('inspect-chronicle',`<h3>Chronicle of ${s.name}</h3>${renderChronicle(s)}`);

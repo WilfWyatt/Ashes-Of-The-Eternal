@@ -16,6 +16,7 @@ const out = {
   smithies: w.settlements.filter(s => (s.businesses || []).some(b => b.kind === 'blacksmith')).length,
   tools: w.settlements.reduce((a, s) => a + (Number(s.tools) || 0), 0),
   population: w.settlements.reduce((a, s) => a + s.population, 0),
+  living: w.settlements.filter(s => s.people.some(p => p.alive)).length,
   realms: (w.realms || []).length,
   wars: w.warsDeclared || 0,
   townsTaken: (w.realms || []).reduce((a, r) => a + (r.townsTaken || 0), 0),
