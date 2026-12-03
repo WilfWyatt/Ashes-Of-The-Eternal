@@ -163,8 +163,75 @@ function renderMigration(){
  $('migrationSummary').textContent=`${totalIn} arrivals · ${totalOut} departures · Net regional migration ${totalIn-totalOut} · ${events.length} recorded moves`;
  $('migrationLedger').innerHTML=events.length?events.slice(0,120).map(e=>{const from=world.settlements.find(s=>s.id===e.from),to=world.settlements.find(s=>s.id===e.to);return `<div class="logitem"><strong>Day ${e.day}</strong> · ${e.name} (${e.occupation||'resident'}) moved from ${from?.name||e.from} to ${to?.name||e.to}<div class="small">Reason: ${e.reason}. The profession was ${e.professionNeeded?'needed at the destination':'not in current demand there'}.</div></div>`}).join(''):'<p class="small">No residents have migrated yet. Moves are triggered by serious food pressure and viable receiving communities.</p>';
 }
-function selectSettlement(id){world.selectedId=id;const s=world.settlements.find(x=>x.id===id);if(!s)return;draw();const alive=s.people.filter(p=>p.alive),sample=alive.slice(0,10);$('inspect').innerHTML=`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${world.routes&&world.routes.some(r=>r.paved&&(r.a===s.id||r.b===s.id))?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Food units</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div><h3 style="margin-top:12px">Economy & history</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(s.food/Math.max(1,alive.length*.19))} days; ${(s.businesses||[]).filter(b=>b.kind==='granary').length} granar${(s.businesses||[]).filter(b=>b.kind==='granary').length===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units.${(s.famineDays||0)>0?` <strong>Famine: ${s.famineDays} days, ${s.famineDeaths||0} dead.</strong>`:(s.famineCount?` ${s.famineCount} famine${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><p class="small">${s.history.join("<br>")}</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p><h3 style="margin-top:12px">Nearby Resources</h3><p class="small">${(()=>{const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);const defs=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]];const found=defs.map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);return found.length?found.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby';})()}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${s.businesses.map(b=>`${b.name}${b.constructedDay?` (built day ${b.constructedDay})`:' (existing infrastructure)'}`).join(' · ')}</p><h3 style="margin-top:12px">Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`;renderSettlements()}
-function render(){draw();stats();renderFollowBar();renderRealms();renderSettlements();renderLog();renderTradeLedger();renderSettlementLog();renderMigration();if(world.selectedId)selectSettlement(world.selectedId)}
+// ── Reading the region: menus, settlement tabs and the chronicle ──────────────────────────────
+// Presentation only. Every view here is rendered from state the simulation already keeps: the
+// record panels are the same lists as before, the settlement panel is the same facts split into
+// views, and the chronicle is the settlement's own history read back as dates.
+const RECORD_VIEWS=['settlements','realms','trade','log','relocations','migration'];
+let recordView='settlements';
+function showRecordView(view){
+ if(!RECORD_VIEWS.includes(view))view='settlements';
+ recordView=view;
+ for(const v of RECORD_VIEWS){
+  const panel=$('view-'+v);if(panel)panel.hidden=v!==view;
+  const b=$('menu-'+v);
+  if(b){b.classList.toggle('active',v===view);b.classList.toggle('secondary',v!==view);b.setAttribute('aria-pressed',v===view?'true':'false')}
+ }
+}
+function renderRecordSummary(){
+ const el=$('recordSummary');if(!el)return;
+ const living=world.settlements.filter(s=>s.people.some(p=>p.alive));
+ el.textContent=`${living.length} living of ${world.settlements.length} communities · ${(world.realms||[]).length} crowns, ${(world.wars||[]).length} at war · ${(world.tradeEvents||[]).length} recorded deals · ${(world.events||[]).length} daily events · ${(world.settlementEvents||[]).length} relocations and abandonments · ${(world.migrationEvents||[]).length} migrations`;
+}
+const INSPECT_VIEWS=['overview','economy','land','residents','chronicle'];
+let inspectTab='overview';
+function showInspectTab(view){
+ if(!INSPECT_VIEWS.includes(view))view='overview';
+ inspectTab=view;
+ for(const v of INSPECT_VIEWS){
+  const body=$('inspect-'+v);if(body)body.hidden=v!==view;
+  const b=$('tab-'+v);
+  if(b){b.classList.toggle('active',v===view);b.classList.toggle('secondary',v!==view);b.setAttribute('aria-pressed',v===view?'true':'false')}
+ }
+ const tabs=$('inspectTabs');if(tabs)tabs.hidden=false;
+}
+// The simulation writes history as "Day 412: ...". The chronicle reads those back as calendar
+// dates and shows the most recent first, without adding any new state to the world.
+function chronicleEntries(s){
+ const out=[];
+ for(const entry of s.history||[]){
+  const text=String(entry),m=/^Day (\d+):\s*([\s\S]*)$/.exec(text);
+  if(m)out.push({day:Number(m[1]),text:m[2]});
+  else out.push({day:null,text});
+ }
+ return out.sort((a,b)=>(b.day||0)-(a.day||0));
+}
+function renderChronicle(s){
+ const entries=chronicleEntries(s),dated=entries.filter(e=>e.day);
+ const span=dated.length?`${fmtDay(dated[dated.length-1].day)} to ${fmtDay(dated[0].day)}`:'undated throughout';
+ const head=`<p class="small">${entries.length} recorded ${entries.length===1?'entry':'entries'} · ${span} · ${s.famineCount||0} famine${s.famineCount===1?'':'s'}, ${s.warDeaths||0} dead in war, ${s.plagueDeaths||0} dead of fever${s.abandonedDay?`, abandoned ${fmtDay(s.abandonedDay)}`:''}.</p>`;
+ if(!entries.length)return head+'<p class="small">Nothing has been written here yet. Famines and fevers, sieges and seizures, new buildings, new roads and relocations all add an entry as they happen.</p>';
+ return head+'<div class="chronicle">'+entries.map(e=>`<div class="logitem"><strong>${e.day?fmtDay(e.day):'Undated'}</strong> · ${e.text}</div>`).join('')+'</div>';
+}
+function selectSettlement(id){
+ world.selectedId=id;const s=world.settlements.find(x=>x.id===id);if(!s)return;
+ draw();
+ const alive=s.people.filter(p=>p.alive),sample=alive.slice(0,10);
+ const granaries=(s.businesses||[]).filter(b=>b.kind==='granary').length;
+ const paved=world.routes&&world.routes.some(r=>r.paved&&(r.a===s.id||r.b===s.id));
+ const set=(target,html)=>{const el=$(target);if(el)el.innerHTML=html};
+ const place=$('inspect');if(place)place.textContent='';
+ const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
+ const resources=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]].map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);
+ set('inspect-overview',`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${paved?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Food units</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div>`);
+ set('inspect-economy',`<h3>Economy</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(s.food/Math.max(1,alive.length*.19))} days; ${granaries} granar${granaries===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units.${(s.famineDays||0)>0?` <strong>Famine: ${s.famineDays} days, ${s.famineDeaths||0} dead.</strong>`:(s.famineCount?` ${s.famineCount} famine${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p>`);
+ set('inspect-land',`<h3>Land around the walls</h3><p class="small">${resources.length?resources.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby'}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${(s.businesses||[]).map(b=>`${b.name}${b.constructedDay?` (built ${fmtDay(b.constructedDay)})`:' (existing infrastructure)'}`).join(' · ')}</p>`);
+ set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
+ set('inspect-chronicle',`<h3>Chronicle of ${s.name}</h3>${renderChronicle(s)}`);
+ showInspectTab(inspectTab);
+ renderSettlements();
+}
+function render(){draw();stats();renderFollowBar();renderRealms();renderSettlements();renderLog();renderTradeLedger();renderSettlementLog();renderMigration();renderRecordSummary();showRecordView(recordView);if(world.selectedId)selectSettlement(world.selectedId)}
 function run(){resetClock();neighbourhoodCache.clear();const seed=$('seed').value.trim()||'ETERNAL-001';world=generate(seed,Number($('size').value));world.followCaravan=null;world.initial=JSON.parse(JSON.stringify(world.settlements.map(s=>({id:s.id,population:s.population,food:s.food,wood:s.wood,coin:s.coin}))));world.events=[];world.settlementEvents=[];world.tradeEvents=[];world.migrationEvents=[];log('all',`The region is generated from seed ${seed}. ${world.W} × ${world.H} map, ${world.settlements.length} communities and ${world.settlements.reduce((a,s)=>a+s.population,0)} people are present.`);log('trade','Barter market begins: settlements negotiate resource-for-resource deals in food, timber, stone and ore. Both sides must have a surplus to offer and a reason to want what they receive. No coins are exchanged.');render()}
 $('generate').addEventListener('click',run);
 $('random').addEventListener('click',()=>{$('seed').value='WORLD-'+Math.random().toString(36).slice(2,9).toUpperCase()+'-'+Date.now().toString(36).toUpperCase();run()});
@@ -184,6 +251,9 @@ function runLongHistory(years){
  batch();
 }
 $('reset').addEventListener('click',run);
+// Menu buttons. Each shows one record view or one settlement view; neither touches the world.
+for(const view of RECORD_VIEWS){const b=$('menu-'+view);if(b)b.addEventListener('click',()=>showRecordView(view))}
+for(const view of INSPECT_VIEWS){const b=$('tab-'+view);if(b)b.addEventListener('click',()=>showInspectTab(view))}
 // Pressing Enter in the seed box reloads the world under that seed, so a name can be tried without
 // hunting for the generate button.
 $('seed').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();run();$('seed').blur()}});

@@ -19,7 +19,11 @@ function makeElement(id){
   return {
     id,
     value: id === 'size' ? '64' : id === 'seed' ? 'ETERNAL-001' : '',
-    textContent: '', innerHTML: '', disabled: false, style: {}, files: [], dataset: {}, options: [], value_: '',
+    textContent: '', innerHTML: '', disabled: false, hidden: false, style: {}, files: [], dataset: {}, options: [], value_: '',
+    // Enough of classList and setAttribute for the menu buttons, which are the first UI code
+    // the harness has had to exercise rather than merely load.
+    classList: { items: new Set(), add(...c){ for(const x of c) this.items.add(x) }, remove(...c){ for(const x of c) this.items.delete(x) }, toggle(c, on){ if(on === undefined) on = !this.items.has(c); on ? this.items.add(c) : this.items.delete(c); return on }, contains(c){ return this.items.has(c) } },
+    setAttribute(k, v){ this[k] = v }, getAttribute(k){ return this[k] },
     addEventListener(){}, removeEventListener(){}, click(){}, focus(){},
     appendChild(){}, querySelectorAll(){ return []; }, querySelector(){ return null; },
     getContext(){ return context2d(); },
