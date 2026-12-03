@@ -1229,8 +1229,11 @@ function simulateDay(){
   // timber was consumed on the day it was cut and no settlement could ever bank the 100 wood a
   // timber yard or market costs, so the industrial economy never assembled itself.
   const timberReserve=Math.max(25,pop*.5);
-  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(Math.max(0,s.wood-timberReserve),craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
+  // The kiln is fed before the workshop. Planks are a finished good that can wait a day; charcoal
+  // is the fuel under the smelter, so a workshop taking every length above the reserve left the
+  // smelter cold on every working day and the whole iron chain stalled behind a bench.
   const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
+  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(Math.max(0,s.wood-timberReserve),craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
   const stoneInput=facilityCount(s,'stonework')>0?Math.min(Math.max(0,s.stone-Math.max(15,pop*.4)),craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
   const smeltOre=facilityCount(s,'smelter')>0?Math.min(s.ore,craft*.009):0,smeltFuel=Math.min(s.charcoal||0,smeltOre*.8);const smelt=Math.min(smeltOre,smeltFuel/0.8);s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+dailyProduction.metalBars;
   const toolUsers=(s.miners||0)+(s.craftspeople||0);
@@ -1464,12 +1467,18 @@ function simulateDay(){
      const deficitB=Math.max(0,giveA.need(pb)-b[giveA.stock]);
      if(surplusA<2||surplusB<2||deficitA<1||deficitB<1)continue;
      const valA=giveA.base*(a.market[giveA.key]||scarcity(a,giveA)),valB=giveB.base*(b.market[giveB.key]||scarcity(b,giveB));
-     const ratio=valA/Math.max(.01,valB);
-     // Avoid trades that are wildly lopsided at current reference values.
-     if(ratio<.55||ratio>1.82)continue;
-     const qtyA=Math.min(surplusA,capA,deficitB*valB/valA);
-     const qtyB=Math.min(surplusB,capB,deficitA*valA/valB,qtyA*valA/valB);
+     // A shortage is already counted in the units the town needs, so it caps the load directly.
+     // Converting it through the reference prices a second time shrank a seven-tool payment to
+     // a fraction and floored it to zero, so charcoal could never clear for the tools it lacked.
+     // What has to balance is the value the two sides actually exchange, not the unit prices.
+     const maxA=Math.min(surplusA,capA,deficitB),maxB=Math.min(surplusB,capB,deficitA);
+     if(maxA<1||maxB<1)continue;
+     let qtyA=Math.min(maxA,maxB*valB/valA);
+     const qtyB=Math.min(maxB,qtyA*valA/valB);
+     qtyA=Math.min(qtyA,qtyB*valB/valA);
      if(qtyA<1||qtyB<1)continue;
+     const balance=(qtyA*valA)/Math.max(.01,qtyB*valB);
+     if(balance<.55||balance>1.82)continue;
      const score=(Math.min(deficitA/Math.max(1,giveB.need(pa)),1)+Math.min(deficitB/Math.max(1,giveA.need(pb)),1)) + Math.min(surplusA/Math.max(1,giveA.need(pa)),2)*.1 + Math.min(surplusB/Math.max(1,giveB.need(pb)),2)*.1 - dist*.006;
      if(!best||score>best.score)best={giveA,giveB,qtyA,qtyB,score,dist};
     }}

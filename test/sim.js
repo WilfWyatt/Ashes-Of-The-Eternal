@@ -19,11 +19,11 @@ const DAYS = 36500;
 const SIZE = 64;
 const SEEDS = ['ETERNAL-001', 'ASHEN-42', 'STORMHOLD-7', 'GREENVALE-3', 'IRONMOOR-9'];
 const GOLDEN = {
-  'ETERNAL-001': { roadTiles: 339, routes: 21, paved: 19, smithies: 4, tools: 234.31, population: 879, living: 7, realms: 2, wars: 2, townsTaken: 0, battles: 12, warDeaths: 33, contested: 2, granaries: 6, famines: 0, famineDeaths: 0, foodWasted: 4190737 },
-  'ASHEN-42':    { roadTiles: 471, routes: 28, paved: 27, smithies: 2, tools: 162.40, population: 1392, living: 8, realms: 2, wars: 3, townsTaken: 1, battles: 18, warDeaths: 33, contested: 4, granaries: 9, famines: 0, famineDeaths: 0, foodWasted: 7422907 },
-  'STORMHOLD-7': { roadTiles: 540, routes: 28, paved: 28, smithies: 5, tools: 273.64, population: 981, living: 8, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 8, famines: 3, famineDeaths: 0, foodWasted: 6228194 },
-  'GREENVALE-3': { roadTiles: 281, routes: 28, paved: 19, smithies: 2, tools: 96.23, population: 727, living: 8, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 6, famines: 0, famineDeaths: 0, foodWasted: 6259268 },
-  'IRONMOOR-9':  { roadTiles: 363, routes: 28, paved: 26, smithies: 3, tools: 150.61, population: 957, living: 8, realms: 2, wars: 3, townsTaken: 0, battles: 16, warDeaths: 35, contested: 4, granaries: 8, famines: 0, famineDeaths: 0, foodWasted: 1766115 }
+  'ETERNAL-001': { roadTiles: 350, routes: 21, paved: 18, smithies: 3, tools: 221.24, population: 910, living: 7, realms: 2, wars: 2, townsTaken: 0, battles: 12, warDeaths: 34, contested: 2, granaries: 6, famines: 1, famineDeaths: 8, foodWasted: 2873678 },
+  'ASHEN-42':    { roadTiles: 440, routes: 28, paved: 24, smithies: 3, tools: 129.99, population: 1433, living: 8, realms: 2, wars: 3, townsTaken: 1, battles: 18, warDeaths: 34, contested: 4, granaries: 11, famines: 0, famineDeaths: 0, foodWasted: 7347152 },
+  'STORMHOLD-7': { roadTiles: 546, routes: 28, paved: 28, smithies: 5, tools: 192.52, population: 966, living: 8, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 9, famines: 3, famineDeaths: 25, foodWasted: 4459990 },
+  'GREENVALE-3': { roadTiles: 291, routes: 28, paved: 15, smithies: 1, tools: 27.40, population: 641, living: 8, realms: 2, wars: 0, townsTaken: 0, battles: 0, warDeaths: 0, contested: 2, granaries: 6, famines: 0, famineDeaths: 0, foodWasted: 6631994 },
+  'IRONMOOR-9':  { roadTiles: 379, routes: 28, paved: 25, smithies: 3, tools: 61.72, population: 947, living: 8, realms: 2, wars: 3, townsTaken: 0, battles: 14, warDeaths: 29, contested: 4, granaries: 8, famines: 0, famineDeaths: 0, foodWasted: 2050619 }
 };
 
 function measure(seed) {
