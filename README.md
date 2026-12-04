@@ -354,3 +354,34 @@ Each granary raised a town's keep line by thirty days, to a hundred and thirty w
 - **The buffer alone changes nothing at all.** Every seed came back identical to 13.28 in every column, to the last decimal. The reason is structural: `GRAIN.keep` is not a storage cap. A town is called with its surplus every day, and `sendSurplusFood` finds no candidate unless a neighbour is already under the hunger line, so in a good year the grain simply stays in the loft — towns already bank up to `foodCap`, 225 days a head. The keep line only says how much a town will give away, and the only towns that ask are the ones under the hunger line, which is exactly where the buffer is suspended. A buffer that can only be spent when no one is hungry cannot cover a bad season.
 - **Verdict.** The gate was not met in either form and the engine is restored to the committed 13.28 tree, rebuilt byte-identical (`0f3dcb60…`). Storage is not the missing piece: a town can already hold two hundred and twenty-five days and a granary already adds a hundred and twenty-five days a head. What the world lacks is a way to move grain to a town that failed *after* its neighbours have also failed — a timing and relief problem, not a granary problem. The famine mortality rule (a weekly toll of up to a tenth of the weakest) is the other end and remains a symptom cap, untouched.
 - **Verification.** `src/sim.js` and `index.html` are the committed 13.28 build, byte-identical at `0f3dcb60cc6b27eda19beca71ca88cc7`, the build that `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Two full centuries on five seeds. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.31 — a second kitchen: gardens, shore and herds with their own year
+
+A poor grain harvest used to be a poor year, because every other food in the world was a rounding error. The old wild-food line was `min(pop × 0.012, …)`, fishing hands at 0.12 a head a day and pastoral herds at 0.05 — together about **0.6% of a town's daily need**. The grain harvest is one regional draw (`w.seasonQuality`), so when it failed five towns failed together and there was nothing else on the table.
+
+That is now a real second kitchen, sized from the ground a town stands on: near gardens and roots, the shore, fishing hands, and the herds on the grazing within five tiles (pastoral towns draw 40% more). It is capped by a new `GRAIN.secondary = 0.25`, and its year is drawn **separately** from the grain harvest:
+
+```js
+w.secondaryQuality=.60+randAt(w.seed,season,71,97)*.72;
+s.currentSecondaryQuality=clamp(w.secondaryQuality*(.88+randAt(w.seed,s.x,s.y,season+140)*.24),.45,1.35);
+```
+
+The two use different coordinates of the same seed and different local offsets, so a poor grain season takes the bread and leaves the potatoes, the fish and the herds. It is **eaten fresh, never stored** — it does not touch the granary, the market or the food cap. What it does is take a share of each day's need off the grain store, which is exactly what a famine is: the store running out before the next harvest.
+
+Measured at year 100, all five seeds, *13.28 → 13.31*:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 208.41 | 4 → 4 | 914 → 845 | 0/0 → 0/0 |
+| ASHEN-42 | 323.15 → 290.44 | 3 → 3 | 1,300 → 1,197 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 217.19 | 4 → 4 | 888 → **1,060** | **5/35 → 0/0** |
+| GREENVALE-3 | 139.95 → 120.36 | 2 → 2 | 873 → 812 | 0/0 → 0/0 |
+| IRONMOOR-9 | 170.10 → 205.80 | 2 → **3** | 919 → **1,100** | 0/0 → 0/0 |
+| **World** | **1,077.21 → 1,042.20** | **15 → 16** | **4,894 → 5,014** | **5/35 → 0/0** |
+
+- **The famine is gone in these seeds: five famines and 35 dead become none, and the world is larger, not smaller** (4,894 → 5,014). STORMHOLD-7, which carried all 35 deaths in 13.28, ends with 1,060 people and no famine at all; IRONMOOR-9 gains a smithy and 181 residents.
+- **It costs 35 tools, 3.3% of the stock**, concentrated in the seeds that had the most: ASHEN-42 −33 and GREENVALE-3 −20, against IRONMOOR-9 +36. Two seeds lose people (ETERNAL-001 −69, ASHEN-42 −103, GREENVALE-3 −61) and two gain heavily (STORMHOLD-7 +172, IRONMOOR-9 +181). The world total is what the gate was set on, and it rises.
+- **The mechanism is the daily share, not storage.** Because the second kitchen is produced every day, a failing grain store now drains 20-25% more slowly, and the weekly famine toll — which scales with the day's deficit — fires on a smaller shortage. The forced-famine test still drives the famine path: held at zero grain for sixty days the region still declares a famine and buries 3 of hunger and 6 of starvation (105 residents before, 97 after).
+- **Honest reading.** Zero famines in five centuries means the famine mechanic no longer fires in these seeds, which is a design smell as much as a success: the world has stopped being able to fail that way. `GRAIN.secondary` is the dial — 0.25 now — and a lower value should leave occasional famine without the old toll; that has not been measured. Wasted grain also rose (2118984 / 3016694 / 3949777 / 6329790 / 1361023, against 621456 / 1943756 / 2106299 / 3091927 / 982648), because the second kitchen's surplus meets the same storage cap the grain surplus does.
+- **Scope, stated plainly.** This is a food-production term, not a new commodity: there is no meat, fish or potato store to trade, spoil or price. Making potatoes a storable second crop with its own granary would be a larger pass, and the measurement above says it is not needed to break the famine's back.
+- **Verification.** `node build.js` twice identical at `68acad601120126f9ac8dcbf443c091f`, and the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 3 of hunger, 6 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser. No interface code changed — the settlement panel does not yet name the second kitchen, and the overview's food store includes it because it is added to the same store.

@@ -500,7 +500,11 @@ const GRAIN={
  emergencyShipment:15,     // the most one emergency shipment is asked to move, in days
  dispersal:3,              // cover a treeless town's people need to find where they resettle
  migrationFloor:3,         // cover a town needs before strangers move to it voluntarily
- scoreWeight:3.7           // how heavily migration weighs cover against work, in days
+ scoreWeight:3.7,          // how heavily migration weighs cover against work, in days
+ // The second kitchen: gardens and roots, the shore, and the herds on the near grazing. It is eaten
+ // fresh, never stored, and its year is drawn separately from the grain harvest, so a poor grain
+ // season takes the bread and leaves the rest. The number is the most it can take off a day's need.
+ secondary:.25
 };
 GRAIN.keep=GRAIN.hungry+10;        // seventy days: a granary ships only what stands above this
 GRAIN.sendReserve=GRAIN.hungry-10; // fifty days: the floor a donor keeps when a town is starving
@@ -1051,6 +1055,11 @@ function simulateDay(){
    const season=Math.floor(w.day/90);
    w.seasonQuality=.60+randAt(w.seed,season,17,23)*.72;
    s.currentHarvestQuality=clamp(w.seasonQuality*(.85+randAt(w.seed,s.x,s.y,season+80)*.30),.35,1.45);
+   // The second kitchen has its own year, drawn from different coordinates of the same seed on
+   // purpose: a poor grain season must not take the gardens, the shore and the herds with it, or the
+   // second source is only a second name for the first.
+   w.secondaryQuality=.60+randAt(w.seed,season,71,97)*.72;
+   s.currentSecondaryQuality=clamp(w.secondaryQuality*(.88+randAt(w.seed,s.x,s.y,season+140)*.24),.45,1.35);
    if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)
   }
   const harvestQuality=s.currentHarvestQuality||1;
@@ -1059,11 +1068,19 @@ function simulateDay(){
   s.industrialDays=s.industrialDays||{mine:0,charcoal:0,smelter:0,metalBars:0,smithy:0};
   if(facilityCount(s,'mine')>0)s.industrialDays.mine++;if(facilityCount(s,'charcoal')>0)s.industrialDays.charcoal++;if(facilityCount(s,'smelter')>0)s.industrialDays.smelter++;if((s.metalBars||0)>0||dailyProduction.metalBars>0)s.industrialDays.metalBars++;if(facilityCount(s,'blacksmith')>0)s.industrialDays.smithy++;
   s.food+=farmOutput;s.foodProducedTotal=(s.foodProducedTotal||0)+farmOutput;s.annualFoodLedger=s.annualFoodLedger||{year:Math.ceil(w.day/365),produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualFoodLedger.produced+=farmOutput;
-  const wildFoodPotential=nearby.filter(t=>['forest','grass','fertile'].includes(t.terrain)).length;
-  const fishingPotential=nearby.filter(t=>t.terrain==='shallow').length;
-  // Pastoral communities live off their herds as well as their fields.
-  const herdOutput=s.specialisation==='pastoral'?Math.min(pop*.05,nearbyTilesFor(s,5).filter(t=>t.resources.includes('grazing')).length*.03):0;
-  const wildFood=Math.min(pop*.012,wildFoodPotential*.012)+Math.min(alive.filter(p=>p.occupation==='fisher').length*.12,fishingPotential*.02)+herdOutput;s.food+=wildFood;s.foodProducedTotal=(s.foodProducedTotal||0)+wildFood;s.annualFoodLedger.produced+=wildFood;
+  // A second kitchen, eaten fresh: gardens and roots in the near fields, the shore, and the herds on
+  // the grazing. It is not stored, so it touches neither the granary nor the market; what it does is
+  // take a share of each day's bread off the grain store, which is what a town needs when the grain
+  // harvest fails — the store then lasts into the lean weeks instead of ending at them. Fishing hands
+  // and pastoral herds are part of this term rather than separate ones, so there is one food number
+  // with one year rather than three that cannot be reasoned about together.
+  const gardenTiles=nearby.filter(t=>['forest','grass','fertile'].includes(t.terrain)).length;
+  const shoreTiles=nearby.filter(t=>t.terrain==='shallow').length;
+  const fisherHands=alive.filter(p=>p.occupation==='fisher').length;
+  const grazingTiles=nearbyTilesFor(s,5).filter(t=>t.resources.includes('grazing')).length;
+  const secondaryShare=Math.min(1,((gardenTiles+shoreTiles*2+grazingTiles)*.06+fisherHands*.04)*(s.specialisation==='pastoral'?1.4:1));
+  const secondaryFood=pop*GRAIN.perHeadPerDay*GRAIN.secondary*secondaryShare*(s.currentSecondaryQuality||1);
+  s.food+=secondaryFood;s.foodProducedTotal=(s.foodProducedTotal||0)+secondaryFood;s.annualFoodLedger.produced+=secondaryFood;
   // Ship only the grain above a hundred and forty units a head, not a hundred and twenty. The
   // hundred-and-twenty line is the same number the daily farming sweep tests for hunger, so a town
   // that supplied its neighbours was shipped down onto the sweep's own trigger and held there: in

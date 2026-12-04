@@ -514,3 +514,32 @@ Keep at 105 days with births unchanged:
 **Verdict.** The gate (fewer than 5 famines and fewer than 35 dead, without a smaller world) is not met in either form; nothing is shipped and the engine is restored to 13.28 (`0f3dcb60…`). Storage is not the missing piece: a town already holds 225 days and a granary adds 125 days a head. The open problem is moving grain to a town that failed after its neighbours failed too — timing and relief, not granaries.
 
 **Verification.** `src/sim.js` and `index.html` are the committed 13.28 build, byte-identical at `0f3dcb60cc6b27eda19beca71ca88cc7`, which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Two full centuries on five seeds. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.31 — a second kitchen with its own year
+
+**What changed** (`src/sim.js`, the season draw and the daily production block). The wild-food, fishing and herd terms were vestigial — about 0.6% of a town's daily need between them — so a poor regional grain harvest left nothing else on the table. They are now one second kitchen, sized from the near terrain, the shore, fishing hands and the grazing within five tiles (pastoral towns 40% more), capped by `GRAIN.secondary = 0.25`:
+
+```js
+w.secondaryQuality=.60+randAt(w.seed,season,71,97)*.72;
+s.currentSecondaryQuality=clamp(w.secondaryQuality*(.88+randAt(w.seed,s.x,s.y,season+140)*.24),.45,1.35);
+const secondaryShare=Math.min(1,((gardenTiles+shoreTiles*2+grazingTiles)*.06+fisherHands*.04)*(s.specialisation==='pastoral'?1.4:1));
+const secondaryFood=pop*GRAIN.perHeadPerDay*GRAIN.secondary*secondaryShare*(s.currentSecondaryQuality||1);
+```
+
+It is drawn from different coordinates of the same seed and different local offsets than `seasonQuality`, deliberately: a poor grain season must not take the gardens, the shore and the herds with it. It is eaten fresh and never stored, so it does not touch the granary, the market or `foodCap`; it takes a share of each day's need off the grain store instead.
+
+**Measured**, one century, five seeds, same harness:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 208.41 | 4 → 4 | 914 → 845 | 0/0 → 0/0 |
+| ASHEN-42 | 323.15 → 290.44 | 3 → 3 | 1,300 → 1,197 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 217.19 | 4 → 4 | 888 → 1,060 | **5/35 → 0/0** |
+| GREENVALE-3 | 139.95 → 120.36 | 2 → 2 | 873 → 812 | 0/0 → 0/0 |
+| IRONMOOR-9 | 170.10 → 205.80 | 2 → 3 | 919 → 1,100 | 0/0 → 0/0 |
+| **World** | **1,077.21 → 1,042.20** | **15 → 16** | **4,894 → 5,014** | **5/35 → 0/0** |
+
+- **The gate is met.** Fewer famines (5 → 0) and fewer dead (35 → 0) with a larger world (4,894 → 5,014) and one more smithy. It costs 35 tools, 3.3%: ASHEN-42 −33 and GREENVALE-3 −20 against IRONMOOR-9 +36. Three seeds lose people (ETERNAL-001 −69, ASHEN-42 −103, GREENVALE-3 −61) and two gain heavily (STORMHOLD-7 +172, IRONMOOR-9 +181).
+- **Mechanism.** The share is produced daily, so a failing store drains 22–25% more slowly and the weekly famine toll, which scales with the day's deficit, fires on a smaller shortage. The famine path is still exercised: `test/famine.js` holds the region at zero grain and still records 1 famine, 3 of hunger, 6 of outright starvation (105 before, 97 after).
+- **Honest reading.** Zero famines in five centuries means the mechanic no longer fires in these seeds — a design smell as much as a success. `GRAIN.secondary` is the dial; a lower value should restore occasional famine, unmeasured. Wasted grain rose (2,118,984 / 3,016,694 / 3,949,777 / 6,329,790 / 1,361,023 against 621,456 / 1,943,756 / 2,106,299 / 3,091,927 / 982,648) because the second kitchen's surplus meets the same storage cap. This is food production, not a new commodity: no meat, fish or potato store exists to trade, spoil or price.
+- **Verification.** `node build.js` twice identical at `68acad601120126f9ac8dcbf443c091f`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified: the page in a browser. No interface code changed.
