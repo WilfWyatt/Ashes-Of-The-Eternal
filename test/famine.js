@@ -22,11 +22,22 @@ const weakOf = p => {
 };
 
 // Sixty days without a grain store: long enough to cross the ten-day famine threshold.
-for (let i = 0; i < 60; i++) {
-  town.food = 0;
+// A market town with a trader can now buy grain on the day its store empties, which is what the
+  // barter network is for; with that in place a town held at zero grain imported its way out and
+  // never reached the famine path. This scenario is about the famine itself, so the town is left
+  // without a market for the sixty days it is held without grain, and trades again afterwards.
+  const marketBack = town.businesses.slice();
+  town.businesses = town.businesses.filter(b => b.kind !== 'market');
+  // The whole region is held at zero grain, not just the one town: weather here is regional, and a
+  // lone empty granary is simply refilled by its neighbours' shipping. A regional failure is the
+  // famine the game actually models.
+  for (let i = 0; i < 60; i++) {
+  for (const s of w.settlements) s.food = 0;
+  town.traders = 0;
   sim.debug.advance(1);
 }
 
+town.businesses = marketBack;
 const dead = town.people.filter(p => !p.alive);
 const famineDead = dead.filter(p => p.deathCause === 'famine');
 const adults = famineDead.filter(p => !weakOf(p));

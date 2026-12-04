@@ -190,3 +190,117 @@ The fault the barter correction cures is still cured — ASHEN-42's Iridor ends 
 One lead came out of the tracing and is not shipped. Capping the kiln at the charcoal its own furnaces and hearths will burn in a month — instead of letting it run flat out and pile up fuel nobody can use — was measured on two seeds: IRONMOOR-9 rose to 99.57 tools and 1,149 deals, GREENVALE-3 fell further to 20.11, and both seeds moved far more barter volume (4,960 and 7,442 units). That is a real defect of the same class as the grain shipping line, and it is written up in `QA_REPORT.md` for the next pass rather than folded in here.
 
 `node test/sim.js` passes all five seeds against a re-recorded table; `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (six views, five tabs, chronicle). `node build.js` is reproducible at `0ab2d494…` and the built script passes `node --check`. Not verified: the page in a browser. Nothing about the interface changed, but it was not looked at.
+
+## Foundation 13.25 — the kiln ordering withdrawn, the kiln capped, and what the cap gives back
+
+Two changes, one of them a withdrawal. The kiln is no longer fed before the workshop: planks take the timber above the reserve first, as they did before 13.24, because feeding the kiln first cost tools and cured nothing. The barter correction from 13.23 stays. On top of the restored order the kiln now stops when its charcoal store covers a month of what the settlement can actually burn — its smelter at full charge, the smithy's bloomery fallback and its own hearths — instead of running flat out into a stack nobody could use. The `.55–1.82` value check on the barter and `timberReserve=max(25,pop*.5)` are untouched.
+
+Measured at year 100 on all five seeds with the same harness, each column reading *barter only → barter with the capped kiln*; deals and units come from a probe that adds two cumulative counters to a copy of the built page, and the shipped page is byte-identical to that copy once those counters are stripped (`c40327de…` both ways; the run itself predates a comment-only rewording, which cannot change arithmetic):
+
+| Seed | Deals | Barter units | Tools | Smithies | Famines / dead | Population |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 621 → 707 | 2,536 → 3,116 | 167.44 → 205.42 | 4 → 4 | 0/0 → 0/0 | 880 → 942 |
+| ASHEN-42 | 487 → 1,216 | 2,818 → 6,383 | 166.31 → 144.50 | 3 → 2 | 0/0 → 0/0 | 1,413 → 1,417 |
+| STORMHOLD-7 | 911 → 994 | 3,897 → 4,912 | 261.38 → 244.47 | 5 → 4 | 5/27 → 4/21 | 977 → 972 |
+| GREENVALE-3 | 418 → 790 | 2,750 → 4,202 | 42.17 → 13.38 | 1 → 1 | 0/0 → 0/0 | 598 → 614 |
+| IRONMOOR-9 | 723 → 1,031 | 4,380 → 6,520 | 37.30 → 152.54 | 2 → 3 | 0/0 → 0/0 | 1,016 → 940 |
+| **World** | **3,160 → 4,738** | **16,381 → 25,133** | **674.60 → 760.32** | **15 → 14** | **5/27 → 4/21** | **4,884 → 4,885** |
+
+The 13.22 world before either fix stood at 2,837 deals, 17,044 barter units, 917.19 tools, 16 smithies, 3 famines that buried nobody, and 4,936 people, with tools of 234.31 / 162.40 / 273.64 / 96.23 / 150.61.
+
+**The withdrawal gives back 42 tools and a net six lives.** With the ordering gone world tools rise 632.86 → 674.60, and the famine toll falls 33 → 27: the ordering cost 41.74 tools, about 5% of the 917.19 the world started from, and its ETERNAL-001 famine buried eight while STORMHOLD-7's toll rose two. The rest of that table is the barter's honest pricing, not the timber order: the barter alone already ends at 674.60 tools and 27 dead, with STORMHOLD-7 carrying five famines where 13.22 had three harmless ones. So 13.24's sentence "the ordering took a further fifth of the stock" was wrong, and this measurement replaces it.
+
+**The cap gives back about a third of what the barter took.** World tools rise 674.60 → 760.32, 86 of the 243 lost against 13.22, and the famine toll falls 27 → 21. It is not a restoration and it is not even. IRONMOOR-9 is the case the cap was written for and it is fully repaired: 37.30 → 152.54 tools, above its 13.22 figure of 150.61, with the third smithy rebuilt and 1,031 deals. ETERNAL-001 gains 38 tools and 62 people. ASHEN-42 loses 22 tools and a smithy, STORMHOLD-7 loses 17 tools and a smithy, and GREENVALE-3 — already the poorest seed — falls from 42.17 to 13.38.
+
+The mechanism is the one the two-seed lead predicted, and the reason GREENVALE-3 goes the wrong way is the definition of "use". World charcoal stock at year 100 falls from 1,493 to 54 (ETERNAL-001 225 → 0, ASHEN-42 772 → 20, STORMHOLD-7 496 → 34), and the timber that used to become that pile now becomes planks and hafts: world tool production is roughly flat (10,031 → 9,882 made across the century) but it moves to the iron towns — IRONMOOR-9 +433 made, ETERNAL-001 +82, against ASHEN-42 −386 and GREENVALE-3 −234. GREENVALE-3 lived by the pile: under the barter alone it shipped 1,025 charcoal out and took 332 tools in, and it held no charcoal stock at all. Capping the kiln at *local burn* removes exactly the surplus it sold, so its charcoal outflow stays high only by re-exporting imports while its tool purchases collapse to 22 and its stock to 13. The cap treats a fuel store as waste; for a town whose fuel was its export, it was not waste.
+
+So the answer to whether the cap gives the tools back is: the ones the iron towns lost, yes, and the farm town's no. A cap that counted what the market will actually clear, rather than only what the hearths and furnaces burn, is the obvious next pass; it was not tried here, and the GREENVALE-3 result is the evidence that it is needed.
+
+`node test/sim.js` passes all five seeds against a re-recorded table; `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (six views, five tabs, chronicle). `node build.js` is reproducible at `c40327de…` and the built script passes `node --check`. Not verified: the page in a browser. No interface code changed, and the rendered page was not looked at.
+
+## Foundation 13.26 — the kiln cap counts the fuel a town can sell, not only the fuel it burns
+
+The 13.25 cap stopped the kiln once its store covered a month of what the settlement burned, and that cost GREENVALE-3 two-thirds of the little tool stock it had: its charcoal was an export, and a cap that treated the whole pile as waste removed the one thing it had to sell. The cap now counts a month of what the settlement can use *or clear* — the same local burn (smelter at full charge, smithy bloomery fallback, hearths), plus the charcoal the settlements within caravan reach still lack, limited to the loads its own traders can carry across the two fortnightly barter reviews a month holds. A pile no neighbour needs or no trader can move still stops the kiln; a pile a neighbour needs and the traders can carry is stock, not waste.
+
+Measured at year 100 on all five seeds, *local-burn cap (13.25) → trade-aware cap (13.26)*, same harness and probe:
+
+| Seed | Deals | Barter units | Tools | Smithies | Famines / dead | Population |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 707 → 659 | 3,116 → 2,801 | 205.42 → 163.28 | 4 → 4 | 0/0 → 0/0 | 942 → 887 |
+| ASHEN-42 | 1,216 → 394 | 6,383 → 2,276 | 144.50 → 100.28 | 2 → 2 | 0/0 → 0/0 | 1,417 → 1,461 |
+| STORMHOLD-7 | 994 → 899 | 4,912 → 4,391 | 244.47 → 269.16 | 4 → 5 | 4/21 → 6/24 | 972 → 936 |
+| GREENVALE-3 | 790 → 594 | 4,202 → 3,420 | **13.38 → 60.47** | **1 → 2** | 0/0 → 0/0 | 614 → 642 |
+| IRONMOOR-9 | 1,031 → 1,021 | 6,520 → 6,170 | 152.54 → 164.38 | 3 → 3 | 0/0 → 0/0 | 940 → 940 |
+| **World** | **4,738 → 4,467** | **25,133 → 19,058** | **760.32 → 757.56** | **14 → 16** | **4/21 → 6/24** | **4,885 → 4,866** |
+
+The 13.22 world before any of this stood at 2,837 deals, 17,044 units, 917.19 tools, 16 smithies, 3 famines that buried nobody and 4,936 people.
+
+**The change does what it was asked to do for GREENVALE-3, and it does not add a tool to the world.** The farm town comes back from 13.38 to 60.47 tools and raises its second smithy again; its charcoal outflow rises from 1,054 to 1,147 and the tools it buys through barter from 22 to 184. That is above the 42.17 it held under the barter alone and still below the 96.23 of 13.22. But world tools are flat — 760.32 → 757.56, a loss of under three across five centuries — because ETERNAL-001 gives up 42 and ASHEN-42 44 against GREENVALE-3's +47, STORMHOLD-7's +25 and IRONMOOR-9's +12. Deals fall 4,738 → 4,467 and barter units 25,133 → 19,058, and STORMHOLD-7 goes from four famines burying 21 to six burying 24.
+
+The mechanism is the same competition for timber, one step out. The export allowance raises the store target wherever a neighbour lacks charcoal, not only where the town is a seller, so more kilns run longer: the cap still binds on 19,000–48,000 settlement-days per seed, but on a larger allowance, and the workshops and smithies in ETERNAL-001 and ASHEN-42 lose the hafts that GREENVALE-3, STORMHOLD-7 and IRONMOOR-9 gain. Sixteen smithies — the 13.22 number — and a redistribution of the same tool stock is what the table shows.
+
+So the cap is now fair to the fuel trader without being an improvement in aggregate: it moves tools toward the towns that were losing them and takes them from the two that had the most. If the aim is a fuller tool shed rather than a fairer cap, the next lever is production above the smith, not the kiln's ceiling.
+
+`node test/sim.js` passes all five seeds against a re-recorded table; `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (six views, five tabs, chronicle). `node build.js` is reproducible at `74b0649d…` and the built script passes `node --check`. Not verified: the page in a browser. No interface code changed.
+
+The 13.25 cap below is superseded by this one; its measurement stands as the row this section compares against.
+
+## Foundation 13.27 — the workshop works to order, and the unfilled order is the job
+
+This build also adopts the timber recalibration that had been sitting in the working tree measured but unwritten: regrowth at 0.018, the joiner paced to the boards it actually uses, and households burning split firewood instead of being charged charcoal for the same warm room. It is in every number below. Its own measurement was 967.10 tools, 4,987 people and 5 famines burying 30.
+
+Every workshop line used to run at a flat rate per craftsperson: planks at `craft × 0.012`, the kiln at `kilnWorkers × 0.045`, dressed stone at `craft × 0.012`, ore at `craft × 0.009`, furniture at `craft × 0.012`, tools at `0.003 + craft × 0.005`. One head stood at five benches at once, and none of it referred to what anyone in the town actually used. That is why the world ended the century holding 26 planks: the joiner could not eat what the saw turned out, and the timber it tied up was the timber the kiln and the smithy went short of.
+
+The workshop now works to an order book.
+
+- **Demand comes from the customers.** A house replaces a quarter of the furniture it actually holds each year and slowly fills toward ten units; a smith's order book is the wear of every tool in use plus the town's own stated need of a quarter of a tool per resident — the line the barter table already used to decide what a town buys. Boards, bars and fuel are then derived backwards from those two: the furniture sets the boards, the forge sets the bars, the smelter sets the fuel. A small standing order covers the next house or market, and a neighbour's unmet need counts only up to what this town's traders can haul, and only with the hands left after the local orders are served.
+- **The producers set the ceiling.** Each line has a per-hand rate — the old per-craft rate given a full day at one bench, with the yields unchanged: 0.050 planks, 0.0445 charcoal, 0.045 dressed stone, 0.040 bars, 0.040 furniture, 0.030 tools. The crew is shared by water-filling: a line that asks for less than an even share is served in full, and the rest divide what is left. A line with an order and no hand makes less, and a line with hands and no order makes nothing.
+- **What is left over is a vacancy, and a vacancy is a job.** Each settlement records `wanted`, `hands` and `vacancies` every day, and the monthly labour rotation now hires a craftsperson while posts are open, to a ceiling of sixteen per cent of the settlement where it used to stop at twelve. That is the cascade the request asked for, and it is the one that moved: **770 craftspeople held bench posts across the five seeds at year 100, with 1,015 posts still open.**
+
+Furniture had to be measurable before any of it could work. The old rule wrote off twelve units a house a year — a full house every ten months — so a town could never furnish itself, and its joiners were being asked for a chair a month per household. Wear is now proportional to what a house actually holds, a quarter of it a year, plus a slow fill toward ten units. The world ends the century with 6,214 units of household furniture where it held almost none.
+
+Measured at year 100 on all five seeds, *13.26 → 13.27*, same harness and probe:
+
+| Seed | Tools | Smithies | Population | Famines / dead | Roads |
+|---|---|---|---|---|---|
+| ETERNAL-001 | 163.28 → 166.54 | 4 → 3 | 887 → 883 | 0/0 → 1/9 | 369 → 360 |
+| ASHEN-42 | 100.28 → **252.24** | 2 → 2 | 1,461 → 1,169 | 0/0 → 0/0 | 477 → 554 |
+| STORMHOLD-7 | 269.16 → 198.24 | 5 → 4 | 936 → 885 | 6/24 → 5/24 | 538 → 613 |
+| GREENVALE-3 | 60.47 → 20.97 | 2 → 1 | 642 → **918** | 0/0 → 1/13 | 375 → 290 |
+| IRONMOOR-9 | 164.38 → 153.99 | 3 → 2 | 940 → 1,052 | 0/0 → 0/0 | 381 → 354 |
+| **World** | **757.56 → 791.97** | **16 → 12** | **4,866 → 4,907** | **6/24 → 7/46** | — |
+
+The world's stocks moved further than the tool count. Planks 26 → 5,732, charcoal 2,552 → 4,058, metal bars 1,086, and banked timber 23,996 → 9,456: the workshops are now converting the wood they used to leave in a pile. Tools made 8,783 against 7,991 worn, so the forge is turning over its stock rather than running flat out into the storage clamp.
+
+**The tool shed is fuller and the famine is deadlier, and both are the same change.** Tools +34 in the world: ASHEN-42 +152 and ETERNAL-001 +3 against STORMHOLD-7 −71, GREENVALE-3 −39 and IRONMOOR-9 −10. Population +41. But famine deaths 24 → 46 on one more famine, and the new dead are in the two seeds that had none — ETERNAL-001 (9) and GREENVALE-3 (13). GREENVALE-3 also gains 276 residents while holding the fewest tools in the world (21), so the same granaries are feeding more people with weaker kit; I have not isolated which of those did it. Smithies fall 16 → 12 with the construction gate untouched. ASHEN-42 loses 292 residents with no famine at all, which is fewer births rather than more deaths.
+
+This is not a cure for the famine thread. The order book answers the question that was asked — production follows use, and an unfilled order is a post — and it moved population, war, timber and famine with it. The next pass should be the famine, not the workshop.
+
+`node test/sim.js` passes all five seeds against a re-recorded table; `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 109 residents before and 95 after); `node test/panels.js` passes (six views, five tabs, chronicle). `node build.js` twice identical at `bd9535ca…` and the built script compiles. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.28 — no town kept a trader, and that was both faults
+
+The question after 13.27 was two questions: which part of that change doubled the famine dead, and what took GREENVALE-3 from 60 tools to 21. The answer is one part, and it is not the order book: **the labour rotation stopped hiring traders.**
+
+Barter in this world is gated on `s.traders > 0`, and so is emergency food relief — `requestEmergencyFood` only asks a neighbour that has a trader. In the 13.27 build every one of GREENVALE-3's eight towns ended the century with **zero traders**, and the only trade left on that seed was the automatic granary surplus transfer, which moves food and nothing else. Its barter moved **31 tools and no charcoal at all**, against the 184 tools bought and 1,147 charcoal sold that 13.26 recorded for the same seed. The town that could not make tools (Thoktusk: one smithy, no miners, no ore, no charcoal) had nothing left to sell for them, so it ended with 21. The same missing traders meant a starving town could not be sent grain either, which is where the two new famines came from.
+
+The mechanism is in the monthly rotation. The 13.27 order book added `craftPosts` to the role chain in place of the old twelve-per-cent craft ceiling, and put the new hiring signal *before* the trader branch, which itself sits after the logging branch. A settlement whose woodland cannot carry another cutter never falls through to the trader line, and a hungry month converts the traders it has because nothing protected them. The old build (the 13.24 tree) still held Bunhole 3 traders and Erilor 1 on the same seed, and moved 742 charcoal and 79 tools through them.
+
+The repair keeps demand-driven production. A market town keeps a trader floor — one per 33 residents, checked before the bench and the axe — and the last trader is kept out of the food-pressure reassignment the way the last logger and the last craftsperson already were.
+
+Measured at year 100 on all five seeds, *13.27 → 13.28*, same harness and probe:
+
+| Seed | Tools | Smithies | Population | Famines / dead | Roads |
+|---|---|---|---|---|---|
+| ETERNAL-001 | 166.54 → **223.86** | 3 → 4 | 883 → 914 | **1/9 → 0/0** | 360 → 403 |
+| ASHEN-42 | 252.24 → **323.15** | 2 → 3 | 1,169 → 1,300 | 0/0 → 0/0 | 554 → 470 |
+| STORMHOLD-7 | 198.24 → 220.15 | 4 → 4 | 885 → 888 | 5/24 → **5/35** | 613 → 576 |
+| GREENVALE-3 | **20.97 → 139.95** | 1 → 2 | 918 → 873 | **1/13 → 0/0** | 290 → 457 |
+| IRONMOOR-9 | 153.99 → 170.10 | 2 → 2 | 1,052 → 919 | 0/0 → 0/0 | 354 → 413 |
+| **World** | **791.97 → 1,077.21** | **12 → 15** | **4,907 → 4,894** | **7/46 → 5/35** | — |
+
+Both faults are cured, and both were the same fault. GREENVALE-3 nearly triples its tools to 140 and holds two smithies again with no change to the order book; the famine it gained in 13.27 is gone and ETERNAL-001's is too, so famine deaths fall 46 → 35 and the two seeds that had none have none again. World population is unchanged (4,907 → 4,894) — this is not a growth pass. Tools rise by 285 in the world, and the redistribution that 13.27 began (ASHEN-42 +152, STORMHOLD-7 −71, GREENVALE-3 −39) is now a general increase.
+
+**The one thing that got worse is STORMHOLD-7's own famine: 24 dead → 35.** That is the famine thread, and the trace says something specific. All five of STORMHOLD-7's famines begin in the *same year*, 62, in five towns at once — Hawstone (21 dead), Summerstone (11), Netherhollow (3), Zagmarr (0), Rosehole (0). Going into that year their grain covered 81, 97, 151, 60 and 62 days: two to five months, not a year. Weather is regional (`w.seasonQuality` is one draw for the whole map, 0.60–1.32), so a single poor season empties every granary in the realm in the same fortnight, and the towns with the least store bury their weakest. The famine is not a town that cannot buy grain; it is a realm that keeps no year.
+
+`node test/sim.js` passes all five seeds against the re-recorded table; `node test/famine.js` now holds the whole region at zero grain for its forced famine, because with traders restored a lone empty granary simply buys its way out, and it passes (2 of hunger, 4 of outright starvation, 102 residents before and 97 after); `node test/panels.js` passes. `node build.js` twice identical at `0f3dcb60…`. Not verified: the page in a browser. No interface code changed.

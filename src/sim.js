@@ -406,6 +406,16 @@ function granaryCapacityFor(s){
  const pop=Math.max(0,s.population||0);
  return Math.max(180,pop*210)+Math.max(0,facilityCount(s,'granary'))*Math.max(0,pop)*250;
 }
+// A house holds ten units of furniture and loses a quarter of what it holds a year to wear, so
+// replacement is proportional to the stock rather than a flat claim per house. A flat twelve units a
+// house a year wrote a full house off every ten months: no town could ever furnish itself, and its
+// joiners were being asked for a chair a month per household. A house also buys to fill itself a
+// piece at a time, which is how a new house gets furnished at all.
+const FURNITURE_WEAR=1-Math.pow(.75,1/365);
+function householdFurnitureNeed(s,houseCount){
+ const held=Math.max(0,Number(s.houseFurniture)||0),room=Math.max(0,houseCount*10-held);
+ return Math.min(room,held*FURNITURE_WEAR+room/365);
+}
 function autonomousInvestment(s,near){
  if(s.abandoned||s.people.filter(p=>p.alive).length<5||world.day%15!==0)return;
  const pop=s.people.filter(p=>p.alive).length,alive=s.people.filter(p=>p.alive),craft=alive.filter(p=>p.occupation==='craftsperson').length,farmers=alive.filter(p=>p.occupation==='farmer').length,loggers=alive.filter(p=>p.occupation==='logger').length,miners=alive.filter(p=>p.occupation==='miner').length;
@@ -913,8 +923,12 @@ function simulateDay(){
   // smithy leaves the town without tools for the next twenty, which is a worse famine than the one
   // it was answering. A settlement keeps one craftsperson while it has a workshop to work in.
   const keepCraft=facilityCount(s,'craft')>0&&(s.craftspeople||0)<=1;
+  // The last trader stays too. Barter is gated on a settlement having a trader at all, so a
+  // market town that sends its last one to the fields does not just lose a hand: it loses every
+  // exchange it could have made, including the grain and tools a hungry year needs.
+  const keepTrader=facilityCount(s,'market')>0&&(s.traders||0)<=1;
   if(pop>0&&grainCover(s,pop)<GRAIN.hungry&&s.farmers<minimumFoodFarmers){
-   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson'));
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson')&&!(keepTrader&&p.occupation==='trader'));
    if(spare)spare.occupation='farmer';
   }
   s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
@@ -1013,7 +1027,7 @@ function simulateDay(){
    const woodlandTiles=nearby.filter(t=>t.terrain==='forest');
    // Judged on what the stand can yield indefinitely, which is its regrowth at half its
    // carrying capacity, not on the regrowth of a stand currently thinned or overgrown.
-   const peakRegrowth=woodlandTiles.reduce((a,t)=>{const cap=20+t.moist*20;return a+.010*((cap/2)+2)*.5},0);
+   const peakRegrowth=woodlandTiles.reduce((a,t)=>{const cap=20+t.moist*20;return a+.018*((cap/2)+2)*.5},0);
    const sustainableLoggers=Math.max(1,Math.floor(peakRegrowth/.28));
    if(s.loggers>sustainableLoggers){
     const spare=alive.filter(p=>p.occupation==='logger').slice(0,s.loggers-sustainableLoggers);
@@ -1022,6 +1036,10 @@ function simulateDay(){
     s.loggers=alive.filter(p=>p.occupation==='logger').length;s.miners=alive.filter(p=>p.occupation==='miner').length;s.craftspeople=alive.filter(p=>p.occupation==='craftsperson').length;s.farmers=alive.filter(p=>p.occupation==='farmer').length;
     if(spare.length&&w.day%180===0)log('settlement',`LABOUR SHIFT: ${s.name} moves ${spare.length} woodcutter${spare.length===1?'':'s'} to ${alt==='miner'?'mining':alt==='craftsperson'?'workshop work':'farming'}; the nearby woodland sustains ${sustainableLoggers} cutter${sustainableLoggers===1?'':'s'} indefinitely.`);
    }
+   // The workshop order book is a hiring signal: a settlement with posts it cannot fill puts a
+   // spare hand at a bench instead of inventing work elsewhere. The ceiling is higher than the old
+   // twelve per cent because each bench now needs its own hand rather than sharing one headcount.
+   const craftPosts=!!(s.workshopOrders&&s.workshopOrders.vacancies>=1)&&facilityCount(s,'craft')>0&&s.craftspeople<Math.max(2,Math.floor(pop*.16));
    // Industry cannot bootstrap if every worker is waiting for the food-surplus timer.
    // Resource-rich settlements may staff the first missing production role while reserves are safe.
    if(grainCover(s,pop)>=GRAIN.working){
@@ -1030,10 +1048,13 @@ function simulateDay(){
     // A settlement short of timber answers that problem first: a woodcutter is worth more
     // than another miner while the hearths are cold.
     const roleNeeded=(s.timberCrisisDays||0)>0&&forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(1,Math.floor(pop*.06))?'logger':
+      // A market without a trader is a warehouse. This floor is checked before the bench and the
+      // axe because every other trade in the world depends on somebody carrying it.
+      facilityCount(s,'market')>0&&s.traders<Math.max(1,Math.floor(pop*.03))?'trader':
       oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
       forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(2,Math.floor(pop*.04))?'logger':
       facilityCount(s,'charcoal')>0&&forestSite&&facilityCount(s,'logging')===0&&s.loggers<Math.max(2,Math.floor(pop*.05))?'logger':
-      (facilityCount(s,'charcoal')>0||facilityCount(s,'smelter')>0)&&s.craftspeople<Math.max(2,Math.floor(pop*.08))?'craftsperson':null;
+      craftPosts?'craftsperson':null;
     if(roleNeeded){const candidate=workers.find(p=>['labourer','trader','guard'].includes(p.occupation))||workers.find(p=>p.occupation==='farmer'&&workers.filter(q=>q.occupation==='farmer').length>Math.max(1,Math.ceil(pop*.30)));if(candidate)candidate.occupation=roleNeeded;}
     // A kiln must not sit idle awaiting the generic surplus-reallocation timer.
     if(facilityCount(s,'charcoal')>0&&s.craftspeople<1&&s.loggers<1){const worker=workers.find(p=>['labourer','trader','guard'].includes(p.occupation));if(worker)worker.occupation=forestSite?'logger':'craftsperson';}
@@ -1049,7 +1070,7 @@ function simulateDay(){
     let target=null;
     // Staff the industrial chain once it exists and the settlement has sustained food reserves.
     if(hasOre&&active('mine')&&s.miners<Math.max(2,Math.floor(pop*.06)))target='miner';
-    else if(active('craft')&&s.craftspeople<Math.max(2,Math.floor(pop*.12)))target='craftsperson';
+    else if(active('craft')&&craftPosts)target='craftsperson';
     else if(hasForest&&active('logging')&&s.loggers<Math.max(2,Math.floor(pop*.12)))target='logger';
     else if(active('market')&&s.traders<Math.max(1,Math.floor(pop*.06)))target='trader';
     else if(hasStone&&active('stonework'))target='craftsperson';
@@ -1091,7 +1112,7 @@ function simulateDay(){
    if(t.terrain!=='forest'||(!t.forest&&t.treeStock===undefined))continue;
    if(t.regrewDay===w.day)continue;t.regrewDay=w.day;
    const cap=20+t.moist*20,stock=Math.min(t.treeStock||0,cap);
-   t.treeStock=Math.min(cap,stock+.010*(stock+2)*(1-stock/cap));
+   t.treeStock=Math.min(cap,stock+.018*(stock+2)*(1-stock/cap));
    if(t.treeStock<1)t.forest=false;else if(t.treeStock>8)t.forest=true;
   }
   const oreTiles=nearby.filter(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));let oreProduced=0;
@@ -1113,27 +1134,100 @@ function simulateDay(){
   }
   const stoneProduced=facilityCount(s,'mine')>0&&s.miners>0?Math.min(s.miners*.025,nearby.filter(t=>t.resources.includes('stone')).length*.1):0;
   s.ore+=oreProduced;s.stone+=stoneProduced;dailyProduction.ore=oreProduced;dailyProduction.stone=stoneProduced;
-  // Prototype 10: lightweight, real-input production chains. Outputs consume actual inventories.
-  const craft=Math.max(0,s.craftspeople);
+  // Prototype 10: workshops work to order. Every line below is sized from what its own customers
+  // will actually use in a day — households replacing broken furniture, the smith replacing worn
+  // tools, the smelter feeding the smith, the joiner feeding the household — and staffed with the
+  // hands that order needs. Demand decides what is made; the crew decides how much of it can be.
+  // What a line asks for and cannot get is kept as a vacancy, and a vacancy is a job.
+  const craft=Math.max(0,s.craftspeople),workshopActive=facilityCount(s,'craft')>0;
   // Workshops and kilns must leave a construction reserve untouched. Without one every day's
   // timber was consumed on the day it was cut and no settlement could ever bank the 100 wood a
   // timber yard or market costs, so the industrial economy never assembled itself.
   const timberReserve=Math.max(25,pop*.5);
-  // The kiln is fed before the workshop. Planks are a finished good that can wait a day; charcoal
-  // is the fuel under the smelter, so a workshop taking every length above the reserve left the
-  // smelter cold on every working day and the whole iron chain stalled behind a bench.
-  const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
-  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(Math.max(0,s.wood-timberReserve),craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
-  const stoneInput=facilityCount(s,'stonework')>0?Math.min(Math.max(0,s.stone-Math.max(15,pop*.4)),craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
-  const smeltOre=facilityCount(s,'smelter')>0?Math.min(s.ore,craft*.009):0,smeltFuel=Math.min(s.charcoal||0,smeltOre*.8);const smelt=Math.min(smeltOre,smeltFuel/0.8);s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+dailyProduction.metalBars;
+  // Final demand first. A house's furniture turns over at twelve units a year; a smith's order book
+  // is the wear of every tool in use plus a working pool of one tool per ten residents, rebuilt over
+  // a season rather than conjured. These two are the only things anyone ultimately wants.
+  const houseCount0=Math.max(1,Math.ceil(pop/3));
+  const furnitureTarget=facilityCount(s,'furniture')>0?householdFurnitureNeed(s,houseCount0):0;
+  const toolWearRate=((s.miners||0)+craft)*.0004+(s.loggers||0)*.00015;
+  // How many tools a town wants is already written in the barter table: it buys until it holds a
+  // quarter of a tool per resident and keeps three fifths of that before it will sell. Production
+  // aims at the same line rather than inventing a second number, so a town with a forge supplies
+  // itself and one without can buy — which is what put GREENVALE-3 down to five tools for a whole
+  // seed, since a town that never holds a surplus never has one to sell.
+  const toolNeed=pop*.25;
+  const toolPoolGap=Math.max(0,Math.min(toolNeed-(s.tools||0),Math.max(6,pop*.6)-(s.tools||0)));
+  const toolsTarget=facilityCount(s,'blacksmith')>0?toolWearRate+toolPoolGap/120:0;
+  // Boards and dressed stone are also building material, so a town keeps a small standing order for
+  // the next house or market even when no joiner is waiting on them.
+  const buildPlanks=workshopActive?Math.max(0,pop*.05-(s.planks||0))/90:0;
+  const buildStone=facilityCount(s,'stonework')>0?Math.max(0,pop*.08-(s.cutStone||0))/90:0;
+  // A neighbour's unmet need is real demand too, but only what this town's traders can actually haul
+  // between fortnightly reviews, and only with the hands left over after the local orders are served.
+  const partners=w.settlements.filter(o=>o!==s&&!o.abandoned&&o.people.some(p=>p.alive)&&Math.hypot(o.x-s.x,o.y-s.y)<=34);
+  const haulage=Math.max(0,s.traders)*10*partners.length;
+  const exportDemand=(key,needPerHead)=>haulage>0?Math.min(partners.reduce((a,o)=>a+Math.max(0,o.population*needPerHead-(Number(o[key])||0)),0),haulage)/30:0;
+  // The chain is walked backwards from final demand, so the smelter is sized by the forge and the
+  // kiln by the smelter, instead of every line reading a flat rate per craftsperson.
+  const barsTarget=facilityCount(s,'blacksmith')>0?toolsTarget/3:0;
+  const orderLines=[
+   {key:'planks',rate:.050,active:workshopActive,need:furnitureTarget/.8+buildPlanks,ship:exportDemand('planks',.35)},
+   {key:'furniture',rate:.040,active:facilityCount(s,'furniture')>0,need:furnitureTarget,ship:0},
+   // A collier's rate is set so one hand at the kiln feeds exactly one hand at the smelter.
+   {key:'charcoal',rate:.0445,active:facilityCount(s,'charcoal')>0,need:facilityCount(s,'smelter')>0?barsTarget/.72*.8:0,ship:exportDemand('charcoal',.4)},
+   {key:'metalBars',rate:.040,active:facilityCount(s,'smelter')>0,need:barsTarget,ship:exportDemand('metalBars',.1)},
+   {key:'cutStone',rate:.045,active:facilityCount(s,'stonework')>0,need:buildStone,ship:exportDemand('cutStone',.18)},
+   {key:'tools',rate:.030,active:facilityCount(s,'blacksmith')>0,need:toolsTarget,ship:0}
+  ];
+  // The crew is shared by water-filling: a line that asks for less than an even share gets all it
+  // asked for, and the rest divide what is left. Proportional sharing instead shrank the forge behind
+  // the joiner — a town with a large furniture order handed the smith a fraction of a hand and ran
+  // its tools down, while furniture got its own proportion of a want ten times larger. The saw and
+  // the joiner ask for the same hands by construction, so they still shrink together.
+  const wants=orderLines.map(l=>l.active?Math.max(0,l.need/l.rate):0);
+  const ascending=wants.slice().sort((a,b)=>a-b);
+  let spareCrew=craft,level=Infinity;
+  for(let i=0;i<ascending.length;i++){
+   const share=spareCrew/(ascending.length-i);
+   if(ascending[i]<=share)spareCrew-=ascending[i];
+   else{level=share;break}
+  }
+  for(const l of orderLines)l.hands=Math.min(l.active?Math.max(0,l.need/l.rate):0,level);
+  const localBench=orderLines.reduce((a,l)=>a+l.hands,0);
+  let leftoverHands=Math.max(0,craft-orderLines.reduce((a,l)=>a+l.hands,0));
+  for(const l of orderLines){
+   if(!l.active||!(l.ship>0))continue;
+   const shipHands=Math.min(leftoverHands,l.ship/l.rate);
+   l.hands+=shipHands;leftoverHands-=shipHands;
+  }
+  for(const l of orderLines)l.target=l.active?l.need+l.ship:0;
+  // The order book the labour rotation reads: the posts this settlement would fill if it had the
+  // people. An unfilled post is a job, which is what turns demand into employment rather than into
+  // a fixed output dial.
+  const benchHands=orderLines.reduce((a,l)=>a+l.hands,0);
+  // Export orders are not counted in the book the rotation hires from: a caravan's reach should not
+  // advertise posts a town would only fill by taking hands from its own customers.
+  const wantedHands=orderLines.reduce((a,l)=>a+(l.active?l.need/l.rate:0),0);
+  s.workshopOrders={wanted:+wantedHands.toFixed(2),hands:+benchHands.toFixed(2),vacancies:+Math.max(0,wantedHands-localBench).toFixed(2),
+   planks:+orderLines[0].target.toFixed(2),furniture:+orderLines[1].target.toFixed(2),charcoal:+orderLines[2].target.toFixed(2),
+   metalBars:+orderLines[3].target.toFixed(2),cutStone:+orderLines[4].target.toFixed(2),tools:+orderLines[5].target.toFixed(2)};
+  // Sawing comes before joinery and fuel before smelting: each line can only use what the earlier one
+  // has already put on the shelf today.
+  const planksMade=Math.min(orderLines[0].hands*.050,Math.max(0,s.wood-timberReserve)*.8,orderLines[0].target);
+  s.wood-=planksMade/.8;dailyProduction.planks=planksMade;s.planks=(s.planks||0)+planksMade;
+  const charcoalMade=Math.min(orderLines[2].hands*.0445,Math.max(0,s.wood-timberReserve)*.8,orderLines[2].target);
+  s.wood-=charcoalMade/.8;dailyProduction.charcoal=charcoalMade;s.charcoal=(s.charcoal||0)+charcoalMade;
+  const cutStoneMade=Math.min(orderLines[4].hands*.045,Math.max(0,s.stone-Math.max(15,pop*.4))*.78,orderLines[4].target);
+  s.stone-=cutStoneMade/.78;dailyProduction.cutStone=cutStoneMade;s.cutStone=(s.cutStone||0)+cutStoneMade;
+  const smeltOre=Math.min(orderLines[3].hands*.056,s.ore,orderLines[3].target/.72),smelt=Math.min(smeltOre,s.charcoal/.8);
+  s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+smelt*.72;
   const toolUsers=(s.miners||0)+(s.craftspeople||0);
   // A blacksmith needs iron and a haft for each tool; a town with no smith can only wear out what it
-  // already has.
-  const smithRate=.003+craft*.005;
-  // A bar of iron is enough for three tool heads; the haft is one length of timber each. Without
-  // bars a smithy falls back on a bloomery: raw ore at half the yield, burning charcoal.
+  // already has. A bar of iron is enough for three tool heads; without bars a smithy falls back on a
+  // bloomery: raw ore at half the yield, burning charcoal.
   const barHeads=(Number(s.metalBars)||0)*3,oreHeads=(Number(s.ore)||0)*1.5,fuelHeads=(Number(s.charcoal)||0)*2.5;
-  const toolMetal=facilityCount(s,'blacksmith')>0?Math.min(barHeads+Math.min(oreHeads,fuelHeads),smithRate):0,toolWood=Math.min(s.wood,toolMetal),toolMade=Math.min(toolMetal,toolWood);
+  const toolMetal=Math.min(barHeads+Math.min(oreHeads,fuelHeads),orderLines[5].hands*.030,orderLines[5].target);
+  const toolMade=Math.min(toolMetal,s.wood);
   const fromBars=Math.min(Number(s.metalBars)||0,toolMade/3),oreHeadsLeft=Math.max(0,toolMade-fromBars*3);
   s.metalBars=(Number(s.metalBars)||0)-fromBars;
   s.ore=(Number(s.ore)||0)-oreHeadsLeft/1.5;
@@ -1150,16 +1244,19 @@ function simulateDay(){
   // alone, held back only by the timber for new hafts.
   s.metalBars=(Number(s.metalBars)||0)+worn/3;
   s.tools=Math.min(s.tools,Math.max(6,pop*.6));
-  const furniturePlanks=facilityCount(s,'furniture')>0?Math.min(s.planks,craft*.012):0;s.planks-=furniturePlanks;dailyProduction.furniture=furniturePlanks*.8;s.furniture=(s.furniture||0)+dailyProduction.furniture;
+  const furnitureMade=Math.min(orderLines[1].hands*.040,Math.max(0,s.planks)*.8,orderLines[1].target);
+  s.planks=Math.max(0,s.planks-furnitureMade/.8);dailyProduction.furniture=furnitureMade;s.furniture=(s.furniture||0)+furnitureMade;
   s.lastProduction=dailyProduction;
-  const coldSeason=seasonDay<22,woodNeed=pop*(coldSeason?.012:.0075)+s.craftspeople*.012;
+  // Household heat is a firewood demand, not a charcoal one: charcoal here is the forge fuel the
+  // kiln, smelter and bloomery share, while homes burn split lengths. Charging both fuels for the
+  // same warm room was the largest single draw on timber in the world.
+  const coldSeason=seasonDay<22,householdWoodNeed=pop*(coldSeason?.012:.0075),woodNeed=householdWoodNeed+s.craftspeople*.012;
   const woodUsed=Math.min(s.wood,woodNeed);s.wood-=woodUsed;s.woodUsed+=woodUsed;if(s.wood>woodCap)s.wood=woodCap;
-  const fuelNeed=pop*.006, fuelUsed=Math.min(s.charcoal||0,fuelNeed);s.charcoal=Math.max(0,(s.charcoal||0)-fuelUsed);
   // Household furniture: each house holds at most 10 units. Up to 12 units per house break each year.
   const houseCount=Math.max(1,Math.ceil(pop/3));s.houseFurniture=Math.min(houseCount*10,Math.max(0,s.houseFurniture||0));
-  const furnitureBroken=Math.min(s.houseFurniture,houseCount*12/365);s.houseFurniture-=furnitureBroken;s.furnitureBrokenTotal=(s.furnitureBrokenTotal||0)+furnitureBroken;
+  const marketActive=facilityCount(s,'market')>0;const furnitureNeed=householdFurnitureNeed(s,houseCount);
+  const furnitureBroken=s.houseFurniture*FURNITURE_WEAR;s.houseFurniture-=furnitureBroken;s.furnitureBrokenTotal=(s.furnitureBrokenTotal||0)+furnitureBroken;
   // Replacements are bought from local finished-goods stock only when a market exists. No free furniture is created.
-  const marketActive=facilityCount(s,'market')>0;const furnitureNeed=Math.min(houseCount*10-s.houseFurniture,houseCount*12/365);
   const furnitureBought=marketActive?Math.min(Math.max(0,s.furniture||0),furnitureNeed):0;s.furniture=Math.max(0,(s.furniture||0)-furnitureBought);s.houseFurniture+=furnitureBought;s.furnitureBoughtTotal=(s.furnitureBoughtTotal||0)+furnitureBought;
   if(woodUsed+0.001<woodNeed&&pop>0&&w.day%7===0)log('trade',`${s.name} lacks enough timber for household fuel and workshop demand.`);
   // Timber is renewable but finite locally. When homes and workshops cannot get enough, the
@@ -1187,7 +1284,7 @@ function simulateDay(){
   }
   // Standing timber nearby, for the settlement panel.
   s.woodlandStock=nearby.reduce((a,t)=>a+(t.terrain==='forest'?(t.treeStock||0):0),0);
-  if(pop>0){const comfort=(fuelUsed/Math.max(.001,fuelNeed))*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(fuelUsed>0&&w.day%30===0)log('food',`${s.name}'s households consume ${fuelUsed.toFixed(2)} charcoal as domestic fuel; household comfort improves.`);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
+  if(pop>0){const heatComfort=Math.min(1,woodUsed/Math.max(.001,householdWoodNeed)),comfort=heatComfort*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
   const workers=alive.filter(p=>isWorkingAge(p)),wages=Math.min(s.coin,workers.length*.035);s.coin-=wages;
   for(const p of workers)p.wealth+=wages/Math.max(1,workers.length);
   s.coin+=Math.min(.25,pop*.002);
