@@ -495,3 +495,22 @@ Keep at 105 days with births unchanged:
 **Verdict.** The hypothesis is wrong and nothing is shipped. The year-62 famine is a real regional failure — one `w.seasonQuality` draw, five towns at once — but population growth is not its lever; the world keeps a season because that is what lets it move grain to a neighbour whose harvest failed. Next targets, not tried: a town-level buffer that survives a bad season without starving neighbours (granaries raising the keep line with their own capacity), and relief that can draw a donor below the shipping line once a neighbour is already in shortage. The famine mortality rule is a symptom cap and is left alone.
 
 **Verification.** `src/sim.js` is restored to the committed 13.28 tree and `index.html` rebuilt byte-identical to the committed build (`0f3dcb60cc6b27eda19beca71ca88cc7`), which is the build on which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Seven full centuries on five seeds, one configuration per row; the engine is chaotic, so each row is a different world rather than one isolated term. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.30 — the granary buffer has nothing to buffer
+
+**Tested** the lead 13.29 left, in two forms, one century on all five seeds each. Each granary raised a town's keep line by thirty days (to 130 with two). Form A also dropped every town's floor to the hunger line while any settlement within forty tiles was under it, so the region's buffer was shared. Form B left the shipping line at seventy days and buffered only good years.
+
+| Configuration | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| 13.28 shipped | 1,077.21 | 15 | 4,894 | 5/35 |
+| A — buffer shared down to the hunger line | 1,076.59 | 15 | 4,822 | **13/50** |
+| B — buffer with relief line untouched | 1,077.21 | 15 | 4,894 | 5/35 |
+
+**Mechanism.**
+
+- A made the famine worse: 13 famines and 50 dead against 5/35, ETERNAL-001 0 → 5 famines and 19 dead, STORMHOLD-7 5 → 8. Donors shipped down to sixty days instead of seventy and went short themselves.
+- B changed nothing at all: every seed identical to 13.28 to the last decimal. `GRAIN.keep` is not a storage cap. `sendSurplusFood` is called daily with the surplus and finds no candidate unless a neighbour is under the hunger line, so in a good year the grain stays in the loft and towns already bank up to `foodCap` (225 days a head). The keep line only sets how much a town will give away, and the only settlements asking are the ones under the hunger line — exactly where the buffer is suspended. The buffer can only be spent where it would not have existed.
+
+**Verdict.** The gate (fewer than 5 famines and fewer than 35 dead, without a smaller world) is not met in either form; nothing is shipped and the engine is restored to 13.28 (`0f3dcb60…`). Storage is not the missing piece: a town already holds 225 days and a granary adds 125 days a head. The open problem is moving grain to a town that failed after its neighbours failed too — timing and relief, not granaries.
+
+**Verification.** `src/sim.js` and `index.html` are the committed 13.28 build, byte-identical at `0f3dcb60cc6b27eda19beca71ca88cc7`, which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Two full centuries on five seeds. Not verified: the page in a browser. No interface code changed.
