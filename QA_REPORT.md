@@ -543,3 +543,35 @@ It is drawn from different coordinates of the same seed and different local offs
 - **Mechanism.** The share is produced daily, so a failing store drains 22–25% more slowly and the weekly famine toll, which scales with the day's deficit, fires on a smaller shortage. The famine path is still exercised: `test/famine.js` holds the region at zero grain and still records 1 famine, 3 of hunger, 6 of outright starvation (105 before, 97 after).
 - **Honest reading.** Zero famines in five centuries means the mechanic no longer fires in these seeds — a design smell as much as a success. `GRAIN.secondary` is the dial; a lower value should restore occasional famine, unmeasured. Wasted grain rose (2,118,984 / 3,016,694 / 3,949,777 / 6,329,790 / 1,361,023 against 621,456 / 1,943,756 / 2,106,299 / 3,091,927 / 982,648) because the second kitchen's surplus meets the same storage cap. This is food production, not a new commodity: no meat, fish or potato store exists to trade, spoil or price.
 - **Verification.** `node build.js` twice identical at `68acad601120126f9ac8dcbf443c091f`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.32 — `GRAIN.secondary` tuned to 0.07 so bad years survive
+
+**What changed.** One number: `GRAIN.secondary` from 0.25 to 0.07. The 13.31 value removed every famine from all five seeds; the dial was walked down a point at a time, one full century on five seeds each.
+
+| `GRAIN.secondary` | Famines / dead | Population | Tools |
+|---|---|---|---|
+| 0 — grain only (13.28) | 5/35 | 4,894 | 1,077.21 |
+| 0.04 | 3/17 | 4,762 | 1,047.29 |
+| 0.06 | 2/10 | 4,826 | 1,088.44 |
+| **0.07 — shipped** | **2/10** | **4,920** | **1,065.68** |
+| 0.08 | 0/0 | 4,819 | 1,061.37 |
+| 0.15 | 0/0 | 4,673 | 1,011.36 |
+| 0.25 — 13.31 | 0/0 | 5,014 | 1,042.20 |
+
+**Per seed, 13.31 → 13.32:**
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 208.41 → 231.66 | 4 → 4 | 845 → 952 | 0/0 → 0/0 |
+| ASHEN-42 | 290.44 → 281.31 | 3 → 3 | 1,197 → 1,159 | 0/0 → 0/0 |
+| STORMHOLD-7 | 217.19 → 227.45 | 4 → 4 | 1,060 → 963 | **0/0 → 2/10** |
+| GREENVALE-3 | 120.36 → 142.63 | 2 → 2 | 812 → 797 | 0/0 → 0/0 |
+| IRONMOOR-9 | 205.80 → 182.63 | 3 → 2 | 1,100 → 1,049 | 0/0 → 0/0 |
+| **World** | **1,042.20 → 1,065.68** | **16 → 15** | **5,014 → 4,920** | **0/0 → 2/10** |
+
+- **The three conditions are met only at 0.07.** Two famines survive (STORMHOLD-7), ten dead against thirty-five, and 4,920 people against 13.28's 4,894. 0.08 clears the famines; 0.06 keeps them but ends at 4,826, 1.4% under; 0.04 at 4,762 with three famines.
+- **The dial is steep and population is not monotone in it** (0.15 gives 4,673, 0.25 gives 5,014), because the century's trajectory decides more than the food share does. That is why the value is taken from the measured table rather than interpolated to a target.
+- **Trade against the two references.** Against grain only: famines 5 → 2, deaths 35 → 10, population +26, tools −11.53, smithies 15. Against 13.31: population −94, famines 0 → 2, deaths 0 → 10, tools +23.48, smithies 16 → 15. The tuned world keeps nearly all of 13.31's tool gain and gets its bad years back.
+- **Where it bites.** All ten deaths are STORMHOLD-7's. GREENVALE-3 ends with six living settlements instead of eight and 797 people, its smallest count in the recent builds — the one seed that lost settlements in this pass.
+- **Honest reading.** The surviving famines are the point: the second kitchen is a buffer, not a shield. No setting measured produces more famines than grain alone, which is the right shape for an added food source. The 13.31 section's dial value is superseded; its measurement stands as the row this compares against.
+- **Verification.** `node build.js` twice identical at `359f4bd514f9f3fe142f27ccda43d078`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser. No interface code changed.

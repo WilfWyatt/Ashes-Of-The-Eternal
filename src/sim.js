@@ -393,8 +393,11 @@ const GRAIN={
  scoreWeight:3.7,          // how heavily migration weighs cover against work, in days
  // The second kitchen: gardens and roots, the shore, and the herds on the near grazing. It is eaten
  // fresh, never stored, and its year is drawn separately from the grain harvest, so a poor grain
- // season takes the bread and leaves the rest. The number is the most it can take off a day's need.
- secondary:.25
+ // season takes the bread and leaves the rest. The number is the most it can take off a day's need,
+ // and it is tuned rather than guessed: at a quarter of need no seed had a famine left, and 0.08
+ // still cleared all five; 0.06 leaves two famines but a world of 4,826 people. At 0.07 a bad season
+ // still buries ten, well under the thirty-five of the grain-only world, and the world holds 4,920.
+ secondary:.07
 };
 GRAIN.keep=GRAIN.hungry+10;        // seventy days: a granary ships only what stands above this
 GRAIN.sendReserve=GRAIN.hungry-10; // fifty days: the floor a donor keeps when a town is starving

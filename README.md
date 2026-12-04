@@ -385,3 +385,36 @@ Measured at year 100, all five seeds, *13.28 → 13.31*:
 - **Honest reading.** Zero famines in five centuries means the famine mechanic no longer fires in these seeds, which is a design smell as much as a success: the world has stopped being able to fail that way. `GRAIN.secondary` is the dial — 0.25 now — and a lower value should leave occasional famine without the old toll; that has not been measured. Wasted grain also rose (2118984 / 3016694 / 3949777 / 6329790 / 1361023, against 621456 / 1943756 / 2106299 / 3091927 / 982648), because the second kitchen's surplus meets the same storage cap the grain surplus does.
 - **Scope, stated plainly.** This is a food-production term, not a new commodity: there is no meat, fish or potato store to trade, spoil or price. Making potatoes a storable second crop with its own granary would be a larger pass, and the measurement above says it is not needed to break the famine's back.
 - **Verification.** `node build.js` twice identical at `68acad601120126f9ac8dcbf443c091f`, and the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 3 of hunger, 6 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser. No interface code changed — the settlement panel does not yet name the second kitchen, and the overview's food store includes it because it is added to the same store.
+
+## Foundation 13.32 — the second kitchen's dial, tuned so bad years still happen
+
+A quarter of need was too kind: it took every famine out of all five seeds. The dial was walked down a point at a time, one full century on five seeds each, until a few famines survived with the world still whole.
+
+| `GRAIN.secondary` | Famines / dead | Population | Tools |
+|---|---|---|---|
+| 0 — grain only (13.28) | 5/35 | 4,894 | 1,077.21 |
+| 0.04 | 3/17 | 4,762 | 1,047.29 |
+| 0.06 | 2/10 | 4,826 | 1,088.44 |
+| **0.07 — shipped** | **2/10** | **4,920** | **1,065.68** |
+| 0.08 | 0/0 | 4,819 | 1,061.37 |
+| 0.15 | 0/0 | 4,673 | 1,011.36 |
+| 0.25 — 13.31 | 0/0 | 5,014 | 1,042.20 |
+
+- **0.07 is the only point measured that satisfies all three conditions:** famines survive (two, on STORMHOLD-7), deaths are well under thirty-five (ten), and the world is at least 13.28's size (4,920 against 4,894).
+- **The dial is steep and the century is chaotic.** 0.08 clears every famine again; 0.06 leaves two but a world of 4,826, 1.4% under 13.28; 0.04 leaves three and 4,762. Population is not monotone in the dial either — 0.15 gives 4,673 while 0.25 gives 5,014 — because a century's trajectory, not the food share alone, decides how many people a seed ends with. That is why the value is chosen on the measured table rather than interpolated.
+- **What 0.07 buys, against the grain-only world:** famines 5 → 2, deaths 35 → 10, population 4,894 → 4,920, tools 1,077.21 → 1,065.68 (−11.53), smithies 15 → 15. Against 13.31's quarter: population 5,014 → 4,920, famines 0 → 2, deaths 0 → 10, tools 1,042.20 → **1,065.68** (+23.48), smithies 16 → 15. The tuned world keeps almost all of the tool gain, gives back 94 people against the famine-free version, and gets its bad years back.
+
+Measured at year 100, all five seeds, *13.31 → 13.32*:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 208.41 → 231.66 | 4 → 4 | 845 → 952 | 0/0 → 0/0 |
+| ASHEN-42 | 290.44 → 281.31 | 3 → 3 | 1,197 → 1,159 | 0/0 → 0/0 |
+| STORMHOLD-7 | 217.19 → 227.45 | 4 → 4 | 1,060 → 963 | **0/0 → 2/10** |
+| GREENVALE-3 | 120.36 → 142.63 | 2 → 2 | 812 → 797 | 0/0 → 0/0 |
+| IRONMOOR-9 | 205.80 → 182.63 | 3 → 2 | 1,100 → 1,049 | 0/0 → 0/0 |
+| **World** | **1,042.20 → 1,065.68** | **16 → 15** | **5,014 → 4,920** | **0/0 → 2/10** |
+
+- **Where the bad years land.** All 10 deaths are STORMHOLD-7's, the seed that carried 35 in the grain-only world; the other four finish famine-free. GREENVALE-3 ends with six living settlements instead of eight and 797 people, its smallest count of the recent builds — the reduced kitchen bites hardest there, and it is the one seed that lost settlements in this pass.
+- **Honest reading.** The two famines are the point, not a failure: the second kitchen is a buffer, not a shield, and 0.07 is the setting where a poor grain year still buries someone. Pushing lower buys more famines and a smaller world; pushing higher removes them entirely. There is no setting measured that gives *more* famines than grain alone, which is as it should be for an added food source.
+- **Verification.** `node build.js` twice identical at `359f4bd514f9f3fe142f27ccda43d078`; the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN` (STORMHOLD-7 now records 2 famines and 10 dead); `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. The 13.31 section above is superseded in its dial value only; its measurement stands as the row this pass compares against. Not verified: the page in a browser. No interface code changed.
