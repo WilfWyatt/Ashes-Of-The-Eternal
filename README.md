@@ -304,3 +304,36 @@ Both faults are cured, and both were the same fault. GREENVALE-3 nearly triples 
 **The one thing that got worse is STORMHOLD-7's own famine: 24 dead → 35.** That is the famine thread, and the trace says something specific. All five of STORMHOLD-7's famines begin in the *same year*, 62, in five towns at once — Hawstone (21 dead), Summerstone (11), Netherhollow (3), Zagmarr (0), Rosehole (0). Going into that year their grain covered 81, 97, 151, 60 and 62 days: two to five months, not a year. Weather is regional (`w.seasonQuality` is one draw for the whole map, 0.60–1.32), so a single poor season empties every granary in the realm in the same fortnight, and the towns with the least store bury their weakest. The famine is not a town that cannot buy grain; it is a realm that keeps no year.
 
 `node test/sim.js` passes all five seeds against the re-recorded table; `node test/famine.js` now holds the whole region at zero grain for its forced famine, because with traders restored a lone empty granary simply buys its way out, and it passes (2 of hunger, 4 of outright starvation, 102 residents before and 97 after); `node test/panels.js` passes. `node build.js` twice identical at `0f3dcb60…`. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.29 — the famine is not caused by growth, and gating births costs the world
+
+A measured negative result: **nothing from this pass is shipped.**
+
+The question after 13.28 was why STORMHOLD-7 buries 35 people in one year, and the hypothesis tested here is that towns grow on grain they hold for a fortnight — the birth gate is `s.food >= pop * 20`, which at two units a head a day is ten days of cover — so a region with one poor season has more mouths than its granaries can carry. Seven configurations were run for a century on all five seeds.
+
+**What the gate actually is.** `pop × 20` is twenty units a head, not twenty days: at `GRAIN.perHeadPerDay = 2` it is a ten-day store, which almost any town holds after a harvest, so the gate stands open for most of the year.
+
+Measured at year 100, all five seeds, same harness (world totals):
+
+| Configuration | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| 13.28 shipped — births at 10 days, keep 70 | 1,077.21 | 15 | 4,894 | 5/35 |
+| births at 45 days (`GRAIN.pressure`) | 983.90 | 15 | 4,475 | 6/51 |
+| births at 60 days (`GRAIN.hungry`) | 889.99 | 15 | 3,937 | 8/41 |
+| births at 70 days (the shipping line) | 699.45 | 13 | 3,091 | 7/16 |
+| births at 90 days (`GRAIN.comfortable`) | 535.00 | 12 | 2,316 | 4/15 |
+| new housing gated at 90 days, births unchanged | 1,077.21 | 15 | 4,894 | 5/35 |
+| keep 105 days + births at 90 days | 504.72 | 12 | 2,516 | 8/29 |
+| keep 105 days alone, births unchanged | 1,033.39 | 16 | 4,633 | 17/86 |
+
+- **Every birth gate above the old one shrinks the world, and the two nearest ones make the famine worse.** At 45 days famine deaths rise 35 → 51 and at 60 days 35 → 41: the gate removes hands, a town's fields are set from its farmers (`s.fields` follows `s.farmers`), and fewer hands grow less grain. GREENVALE-3, which had no famine in 13.28, gains two famines and 16 dead at 45 days, and three famines and 24 dead at 60.
+- **Only the gates that halve the population lower the toll, and that is a capped symptom.** 70 days gives 16 dead and 90 days 15, at 3,091 and 2,316 people against 4,894. Fewer people die because there are half as many people, and tools fall with them (1,077 → 699 → 535). A fix that removes more of the world than of the fault is not a fix.
+- **A 90-day gate blocks births most of the year.** Grain cover peaks at the harvest and falls to the next one, so a snapshot test at ninety days is false for most of the year even in a town that never goes short. ASHEN-42 loses 613 residents (1,300 → 687) with no famine at all.
+- **Housing is not where growth is decided either.** Gating the housing build on a season's cover changed nothing: all five seeds came back identical to 13.28 in every column, so the condition never binds in a century. It was removed rather than shipped as a change that does nothing.
+- **The storage line cannot be raised on its own.** The shipping line is 70 days while a granary's walls hold 105 (`max(180, pop × 210)` units), which looks like the obvious theft: a town gives away the last month it could have stored. Raising `GRAIN.keep` to 105 with births untouched is the worst world measured here — famines 5 → 17 and deaths 35 → 86 — because the automatic surplus transfer is what feeds a town whose own harvest failed. The 70-day line is the relief net, not the fault.
+
+**Verdict.** The hypothesis is wrong and nothing is shipped: `src/sim.js` is restored to the committed 13.28 tree and `index.html` rebuilt to the same bytes (`0f3dcb60…`). The year-62 famine is real and regional — one `w.seasonQuality` draw empties five towns at once — but population growth is not its lever, and the world's habit of keeping only a season is what lets it feed a failed neighbour at all.
+
+**What this points at, not tried.** A town-level buffer that survives a bad season without starving its neighbours: granaries that raise the keep line with their own capacity, or relief that can draw a donor below the shipping line when a neighbour is already in shortage (emergency relief exists, but it asks only traders, moves fifteen days at a time, and starts only once the target is under pressure). The famine's own mortality rule — a weekly toll of up to a tenth of the weakest — is the other end of it, and is a symptom cap rather than a cause, so it is left alone.
+
+**Verification.** `src/sim.js` and `index.html` are the committed 13.28 build, byte-identical at `0f3dcb60cc6b27eda19beca71ca88cc7`, which is the build on which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Each of the seven configurations is one full century on five seeds with the repository harness; the engine is chaotic, so each row is a different world rather than a single isolated term. Not verified: the page in a browser. No interface code changed.

@@ -444,3 +444,54 @@ const roleNeeded=(s.timberCrisisDays||0)>0 && … ? 'logger' :
 - **Still bad.** STORMHOLD-7's own famine toll rises 24 → 35. The trace shows all five of its famines begin in year 62, in five towns simultaneously (Hawstone 21 dead, Summerstone 11, Netherhollow 3, Zagmarr 0, Rosehole 0), with 60–151 days of grain cover going in. Weather is one regional draw (`w.seasonQuality = .60 + rand × .72`), so a single poor season empties the whole realm at once; towns keep a season, not a year. That is the famine thread's first target, not a workshop fault.
 - **Test change.** `test/famine.js` now holds every settlement at zero grain for the forced-famine window (and takes the tested town's market away). With traders restored, a single town held at zero grain buys its way out and never reaches the famine path, so the old scenario tested the barter network rather than the famine. It passes: 2 dead of hunger, 4 of outright starvation, 102 before / 97 after.
 - **Verification.** `node build.js` twice identical at `0f3dcb60cc6b27eda19beca71ca88cc7`; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified: the page in a browser.
+
+## Foundation 13.29 — measured and not shipped: gating births does not cure the famine
+
+**Question.** Stop towns growing on grain they hold for a fortnight, on the theory that the five year-62 STORMHOLD-7 famines come from a region that outgrew its granaries before one poor season.
+
+**What the rule was.** `s.food >= pop * 20` — twenty units a head, ten days of cover at `GRAIN.perHeadPerDay = 2`, not the twenty days the shorthand suggests.
+
+**Configurations measured** (one century, all five seeds, repository harness; world totals):
+
+| Configuration | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| 13.28 shipped — births at 10 days, keep 70 | 1,077.21 | 15 | 4,894 | 5/35 |
+| births at 45 days (`GRAIN.pressure`) | 983.90 | 15 | 4,475 | 6/51 |
+| births at 60 days (`GRAIN.hungry`) | 889.99 | 15 | 3,937 | 8/41 |
+| births at 70 days (the shipping line) | 699.45 | 13 | 3,091 | 7/16 |
+| births at 90 days (`GRAIN.comfortable`) | 535.00 | 12 | 2,316 | 4/15 |
+| new housing gated at 90 days, births unchanged | 1,077.21 | 15 | 4,894 | 5/35 |
+| keep 105 days + births at 90 days | 504.72 | 12 | 2,516 | 8/29 |
+| keep 105 days alone, births unchanged | 1,033.39 | 16 | 4,633 | 17/86 |
+
+**Per seed, the two configurations that decide it.** Births at 45 days, against the 13.28 row:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 187.87 | 4 → 4 | 914 → 768 | 0/0 → 0/0 |
+| ASHEN-42 | 323.15 → 276.50 | 3 → 3 | 1,300 → 1,171 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 204.67 | 4 → 4 | 888 → 838 | 5/35 → 4/35 |
+| GREENVALE-3 | 139.95 → 136.49 | 2 → 2 | 873 → 765 | 0/0 → **2/16** |
+| IRONMOOR-9 | 170.10 → 178.37 | 2 → 2 | 919 → 933 | 0/0 → 0/0 |
+
+Keep at 105 days with births unchanged:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 207.52 | 4 → 4 | 914 → 841 | 0/0 → 2/29 |
+| ASHEN-42 | 323.15 → 265.00 | 3 → 3 | 1,300 → 1,138 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 236.20 | 4 → 4 | 888 → 956 | 5/35 → 6/25 |
+| GREENVALE-3 | 139.95 → 142.71 | 2 → 2 | 873 → 885 | 0/0 → **7/30** |
+| IRONMOOR-9 | 170.10 → 181.96 | 2 → 3 | 919 → 813 | 0/0 → 2/2 |
+
+**Mechanism.**
+
+- A town's fields are set from its farmers (`s.fields` follows `s.farmers`), so a birth gate that removes hands removes grain with them. At 45 and 60 days the world loses 9% and 20% of its people and famine deaths rise 35 → 51 and 35 → 41. GREENVALE-3, famine-free in 13.28, gains 16 and then 24 dead.
+- Deaths fall only where the gate halves the world: 16 dead at 70 days on 3,091 people, 15 at 90 days on 2,316. This is a capped symptom — fewer people, fewer deaths — and tools fall with the population (1,077 → 699 → 535).
+- A 90-day snapshot gate is false for most of the year because grain cover peaks at harvest and falls to the next one: ASHEN-42 loses 613 residents with no famine at all.
+- Gating new housing on a season's cover is inert. All five seeds returned identical to 13.28 in every column, so the condition never held up a build; it was removed rather than shipped as a no-op.
+- The shipping line is load-bearing relief, not the fault. `GRAIN.keep` at 70 days sits below a granary's own capacity of 105 (`max(180, pop × 210)` units), which looks like the theft that empties five towns at once, but raising keep to 105 stops the automatic surplus transfer that feeds a failed town: famines 5 → 17, deaths 35 → 86, with population down only 5% (4,894 → 4,633).
+
+**Verdict.** The hypothesis is wrong and nothing is shipped. The year-62 famine is a real regional failure — one `w.seasonQuality` draw, five towns at once — but population growth is not its lever; the world keeps a season because that is what lets it move grain to a neighbour whose harvest failed. Next targets, not tried: a town-level buffer that survives a bad season without starving neighbours (granaries raising the keep line with their own capacity), and relief that can draw a donor below the shipping line once a neighbour is already in shortage. The famine mortality rule is a symptom cap and is left alone.
+
+**Verification.** `src/sim.js` is restored to the committed 13.28 tree and `index.html` rebuilt byte-identical to the committed build (`0f3dcb60cc6b27eda19beca71ca88cc7`), which is the build on which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Seven full centuries on five seeds, one configuration per row; the engine is chaotic, so each row is a different world rather than one isolated term. Not verified: the page in a browser. No interface code changed.
