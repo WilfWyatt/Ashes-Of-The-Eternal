@@ -183,7 +183,7 @@ function renderRecordSummary(){
  const living=world.settlements.filter(s=>s.people.some(p=>p.alive));
  el.textContent=`${living.length} living of ${world.settlements.length} communities · ${(world.realms||[]).length} crowns, ${(world.wars||[]).length} at war · ${(world.tradeEvents||[]).length} recorded deals · ${(world.events||[]).length} daily events · ${(world.settlementEvents||[]).length} relocations and abandonments · ${(world.migrationEvents||[]).length} migrations`;
 }
-const INSPECT_VIEWS=['overview','economy','land','residents','chronicle'];
+const INSPECT_VIEWS=['overview','economy','land','residents','register','chronicle'];
 let inspectTab='overview';
 function showInspectTab(view){
  if(!INSPECT_VIEWS.includes(view))view='overview';
@@ -215,6 +215,24 @@ function renderChronicle(s){
  if(!entries.length)return head+'<p class="small">Nothing has been written here yet. Famines and fevers, sieges and seizures, new buildings, new roads and relocations all add an entry as they happen.</p>';
  return head+'<div class="chronicle">'+entries.map(e=>`<div class="logitem"><strong>${e.day?fmtDay(e.day):'Undated'}</strong> · ${e.text}</div>`).join('')+'</div>';
 }
+// The register reads the settlement's own birth and death entries. It is presentation only: the
+// dates were written by the simulation as the events happened, so nothing is reconstructed here.
+const REGISTER_SHOWN=250;
+function registerEntries(s){
+ const newest=list=>(list||[]).slice().sort((a,b)=>(b.day||0)-(a.day||0));
+ return {births:newest(s.birthRegister),deaths:newest(s.deathRegister)};
+}
+function registerList(rows,empty){
+ if(!rows.length)return `<p class="small">${empty}</p>`;
+ const shown=rows.slice(0,REGISTER_SHOWN),hidden=rows.length-shown.length;
+ const body='<div class="chronicle">'+shown.map(e=>`<div class="logitem"><strong>Year ${yearOf(e.day)}</strong> · ${e.name}</div>`).join('')+'</div>';
+ return body+(hidden?`<p class="small">Showing the most recent ${shown.length} of ${rows.length}; ${hidden} earlier ${hidden===1?'entry is':'entries are'} not listed here.</p>`:'');
+}
+function renderRegister(s){
+ const {births,deaths}=registerEntries(s);
+ const plural=(n,one,many)=>`${n} ${n===1?one:many}`;
+ return `<h3>Register of ${s.name}</h3><p class="small">${plural(births.length,'birth','births')} and ${plural(deaths.length,'death','deaths')} recorded here. Entries are written as they happen, so a resident keeps the birth recorded in the town they were born in even after moving away. The register opens with the region's founding: the people already living then have no birth recorded.</p><h3 style="margin-top:12px">Birth register</h3>${registerList(births,'No births have been recorded here yet.')}<h3 style="margin-top:12px">Death register</h3>${registerList(deaths,'No deaths have been recorded here yet.')}`;
+}
 function selectSettlement(id){
  world.selectedId=id;const s=world.settlements.find(x=>x.id===id);if(!s)return;
  draw();
@@ -229,6 +247,7 @@ function selectSettlement(id){
  set('inspect-economy',`<h3>Economy</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(grainCover(s,alive.length))} days; ${granaries} granar${granaries===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units. The second harvest — roots, meat, fish and the herds — holds ${Math.round((s.produce||0)/Math.max(1,alive.length*2))} days and ${s.secondaryBlight?'<strong>the gardens failed this year</strong>':'the gardens are '+(s.currentSecondaryQuality>1.1?'flourishing':s.currentSecondaryQuality<.7?'poor':'fair')} (${Math.round((s.currentSecondaryQuality||1)*100)}%). Grain year: ${s.harvestRust?'<strong>the harvest was lost to rust</strong>':'expected '+(s.currentHarvestQuality>1.2?'bumper':s.currentHarvestQuality<.6?'poor':'average')} (${Math.round((s.currentHarvestQuality||1)*100)}%).${(s.famineDays||0)>0?` <strong>Famine: ${s.famineDays} days, ${s.famineDeaths||0} dead.</strong>`:(s.famineCount?` ${s.famineCount} famine${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p>`);
  set('inspect-land',`<h3>Land around the walls</h3><p class="small">${resources.length?resources.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby'}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${(s.businesses||[]).map(b=>`${b.name}${b.constructedDay?` (built ${fmtDay(b.constructedDay)})`:' (existing infrastructure)'}`).join(' · ')}</p>`);
  set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
+ set('inspect-register',renderRegister(s));
  set('inspect-chronicle',`<h3>Chronicle of ${s.name}</h3>${renderChronicle(s)}`);
  showInspectTab(inspectTab);
  renderSettlements();

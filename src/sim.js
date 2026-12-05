@@ -255,7 +255,7 @@ function generate(seedText,W){
   s.housingCapacity=s.population+Math.max(4,Math.ceil(s.population*.16));
   s.granaryCapacity=granaryCapacityFor(s);s.goodsCapacity=Math.max(20,s.population*5);
   s.woodCapacity=Math.max(25,s.population*8);s.stoneCapacity=Math.max(20,s.population*4);s.oreCapacity=Math.max(10,s.population*2);
-  s.births=0;s.naturalDeaths=0;s.foodSpoiled=0;s.foundedDay=1;s.annualFoodLedger={year:1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.abandoned=false;s.foodWasted=0;s.woodUsed=0;s.woodProduced=0;s.immigrants=0;s.emigrants=0;s.netMigration=0;s.migrationEvents=[];s.annualMigration={year:1,in:0,out:0};s.migrationHistory=[];
+  s.births=0;s.naturalDeaths=0;s.foodSpoiled=0;s.foundedDay=1;s.annualFoodLedger={year:1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.abandoned=false;s.foodWasted=0;s.woodUsed=0;s.woodProduced=0;s.birthRegister=[];s.deathRegister=[];s.immigrants=0;s.emigrants=0;s.netMigration=0;s.migrationEvents=[];s.annualMigration={year:1,in:0,out:0};s.migrationHistory=[];
   for(let i=0;i<s.population;i++){
    const pr=rng((seed^Math.imul(s.x+1,1597334677)^Math.imul(s.y+1,3812015801)^Math.imul(i+1,958282003))>>>0);
    const race=pr()<.68?s.dominantRace:races[Math.floor(pr()*races.length)];
@@ -310,6 +310,13 @@ function generate(seedText,W){
 }
 function connectedLand(tiles,W,H){const land=t=>t&&!['deep','shallow'].includes(t.terrain),start=tiles.find(land);if(!start)return false;const seen=new Set([start.y*W+start.x]),q=[start];for(let i=0;i<q.length;i++){const t=q[i];for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=t.x+dx,y=t.y+dy,idx=y*W+x,n=x>=0&&y>=0&&x<W&&y<H?tiles[idx]:null;if(land(n)&&!seen.has(idx)){seen.add(idx);q.push(n)}}}return seen.size>=tiles.filter(land).length*.7}
 function log(type,text){const event={day:world.day,type,text};world.events.unshift(event);if(world.events.length>250)world.events.length=250;if(type==='settlement'){world.settlementEvents.unshift({...event});if(world.settlementEvents.length>2000)world.settlementEvents.length=2000}}
+// A settlement's register is written when the event happens rather than read back from the
+// household list, which is the only way a birth stays with the town it happened in after the
+// resident moves away, and a death stays with the town the resident died in.
+function markDead(s,p){
+ p.alive=false;p.deathDay=world.day;
+ (s.deathRegister||(s.deathRegister=[])).unshift({day:world.day,name:p.name});
+}
 function sendSurplusFood(source,amount){
  if(amount<=0||source.abandoned)return 0;
  const candidates=world.settlements.filter(t=>t!==source&&!t.abandoned&&t.people.some(p=>p.alive)&&grainCover(t,t.people.filter(p=>p.alive).length)<GRAIN.hungry&&Math.hypot(t.x-source.x,t.y-source.y)<=40).sort((a,b)=>a.food/Math.max(1,a.people.filter(p=>p.alive).length)-b.food/Math.max(1,b.people.filter(p=>p.alive).length));
@@ -720,7 +727,7 @@ function worldUpkeep(w){
   const wild=nearbyTilesFor(s,5).reduce((a,t)=>a+(t.wildlife||0),0);
   if(wild>0&&randAt(w.seed,s.x,s.y,w.day+3)<wild*.0002){
    const victim=alive[Math.floor(Math.min(.999999,randAt(w.seed,s.x+11,s.y,w.day,44))*alive.length)];
-   if(victim){victim.alive=false;s.population--;s.wildlifeDeaths=(s.wildlifeDeaths||0)+1;w.wildlifeDeaths=(w.wildlifeDeaths||0)+1;
+   if(victim){markDead(s,victim);s.population--;s.wildlifeDeaths=(s.wildlifeDeaths||0)+1;w.wildlifeDeaths=(w.wildlifeDeaths||0)+1;
     log('people',`${victim.name} of ${s.name} has been killed by dangerous wildlife while working the land outside the settlement.`);
     s.history.push(`Day ${w.day}: ${victim.name} killed by wild animals outside the walls.`)}
   }
@@ -730,7 +737,7 @@ function worldUpkeep(w){
    s.epidemicDays--;
    if(w.day%3===0){
     let deaths=0;
-    for(const p of alive){if(p.alive&&randAt(w.seed,Number(String(p.id).replace('person-',''))||1,s.age,w.day+5)<.0007){p.alive=false;s.population--;deaths++}}
+    for(const p of alive){if(p.alive&&randAt(w.seed,Number(String(p.id).replace('person-',''))||1,s.age,w.day+5)<.0007){markDead(s,p);s.population--;deaths++}}
     if(deaths){s.plagueDeaths=(s.plagueDeaths||0)+deaths;w.plagueDeaths=(w.plagueDeaths||0)+deaths;log('people',`SICKNESS: ${deaths} residents of ${s.name} die of fever.`)}
    }
    if(s.epidemicDays<=0){s.history.push(`Day ${w.day}: the fever in ${s.name} burns out.`);log('settlement',`The fever in ${s.name} has burned out; ${s.plagueDeaths||0} residents were lost in total.`)}
@@ -819,7 +826,7 @@ function killFighters(w,r,n){
   if(killed>=n)break;
   const s=w.settlements.find(x=>x.id===id);if(!s)continue;
   const pool=s.people.filter(p=>p.alive&&p.gender==='man'&&isWorkingAge(p));
-  for(const p of pool){if(killed>=n)break;p.alive=false;p.deathCause='war';s.warDeaths=(s.warDeaths||0)+1;killed++}
+  for(const p of pool){if(killed>=n)break;markDead(s,p);p.deathCause='war';s.warDeaths=(s.warDeaths||0)+1;killed++}
  }
  w.warDeaths=(w.warDeaths||0)+killed;
  return killed;
@@ -1144,12 +1151,12 @@ function simulateDay(){
      // healthiest left for a town that could feed them, and a famine is what finds the ones who stayed.
      const order=weak.slice().sort((a,b)=>(a.health||100)-(b.health||100));
      for(const p of order.slice(0,toll)){
-      p.alive=false;p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;w.famineDeaths=(w.famineDeaths||0)+1;
+      markDead(s,p);p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;w.famineDeaths=(w.famineDeaths||0)+1;
       log('people',`${p.name} (${p.race}, age ${p.age}) of ${s.name} dies in the famine — cause: starvation.`);
      }
     }
    }
-      for(const p of alive){if(p.health<=0&&p.alive){p.alive=false;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;
+      for(const p of alive){if(p.health<=0&&p.alive){markDead(s,p);s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;
     // A death by hunger inside a declared famine is a famine death: the town's record has to add up.
     if((s.famineDays||0)>0){p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;w.famineDeaths=(w.famineDeaths||0)+1;}
     log('people',`${p.name} of ${s.name} has died after prolonged food deprivation — cause: starvation.`)}}
@@ -1448,12 +1455,12 @@ function simulateDay(){
      const first=makeName(rng((w.seed^Math.imul(w.day+1,2654435761)^Math.imul(s.x+3,2246822519))>>>0),raceNameKey(race),{gender:randAt(w.seed,s.x,s.y,w.day+mother.ageDays+19)<.5?'woman':'man'});
      const surname=mother.name.split(' ').slice(-1)[0];
      const baby={id:'person-'+(w.nextPersonId++),name:first+' '+surname,race,age:0,ageDays:0,gender:randAt(w.seed,s.x,s.y,w.day+mother.ageDays+19)<.5?'woman':'man',occupation:'child',alive:true,household:mother.household,wealth:0,health:100,needs:{food:1},relationships:[mother.id,partner.id],home:s.id,goal:'grow up safely'};
-     s.people.push(baby);s.population++;s.births++;s.annualFoodLedger.births++;mother.relationships.push(baby.id);partner.relationships.push(baby.id);log('people',`${baby.name} is born in ${s.name}, during a period of relative security.`);
+     s.people.push(baby);s.population++;s.births++;(s.birthRegister||(s.birthRegister=[])).unshift({day:w.day,name:baby.name});s.annualFoodLedger.births++;mother.relationships.push(baby.id);partner.relationships.push(baby.id);log('people',`${baby.name} is born in ${s.name}, during a period of relative security.`);
     }
    }
   }
   for(const p of s.people){if(!p.alive)continue;p.ageDays=(p.ageDays||p.age*365)+1;p.age=Math.floor(p.ageDays/365)}
-  if(w.day%365===0){const year=Math.ceil(w.day/365);s.foodLedgerHistory=s.foodLedgerHistory||[];s.foodLedgerHistory.unshift({...s.annualFoodLedger,year});if(s.foodLedgerHistory.length>500)s.foodLedgerHistory.length=500;s.annualFoodLedger={year:year+1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualMigration={year,in:0,out:0};for(const p of s.people){if(!p.alive)continue;const rp=raceProfile(p.race);if(p.age<rp.lifeMin-12)continue;const excess=Math.max(0,p.age-rp.lifeMin+12);const risk=clamp(rp.annualRisk+excess*excess/(Math.max(1,rp.lifeMax-rp.lifeMin)*Math.max(1,rp.lifeMax-rp.lifeMin))*.24,0,.85);if(p.age>=rp.lifeMax) {p.alive=false;s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: old age.`)}else if(randAt(w.seed,Number(p.id.replace('person-',''))||0,p.age,w.day)<risk){p.alive=false;s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: natural causes.`)}}}
+  if(w.day%365===0){const year=Math.ceil(w.day/365);s.foodLedgerHistory=s.foodLedgerHistory||[];s.foodLedgerHistory.unshift({...s.annualFoodLedger,year});if(s.foodLedgerHistory.length>500)s.foodLedgerHistory.length=500;s.annualFoodLedger={year:year+1,produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualMigration={year,in:0,out:0};for(const p of s.people){if(!p.alive)continue;const rp=raceProfile(p.race);if(p.age<rp.lifeMin-12)continue;const excess=Math.max(0,p.age-rp.lifeMin+12);const risk=clamp(rp.annualRisk+excess*excess/(Math.max(1,rp.lifeMax-rp.lifeMin)*Math.max(1,rp.lifeMax-rp.lifeMin))*.24,0,.85);if(p.age>=rp.lifeMax) {markDead(s,p);s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: old age.`)}else if(randAt(w.seed,Number(p.id.replace('person-',''))||0,p.age,w.day)<risk){markDead(s,p);s.naturalDeaths++;s.population--;log('people',`${p.name} (${p.race}) dies at age ${p.age} in ${s.name} — cause: natural causes.`)}}}
   if(w.day%15===0&&s.food<Math.max(4,s.population*4)&&s.foodShortageDays>=3){
    const targets=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&t.food>t.population*5).sort((a,b)=>(b.food/Math.max(1,b.population))-(a.food/Math.max(1,a.population)));
    const target=targets[0];
