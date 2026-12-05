@@ -500,3 +500,29 @@ Now the tools line is active for any workshop, with a standing order for replace
 Year 100, five seeds (tools, smithies, roads, paved, living towns, famines declared / deaths): ETERNAL-001 228, 4, 415, 14/15, 6, 27 / 0 · ASHEN-42 325, 3, 485, 27/28, 8, 51 / 1 · STORMHOLD-7 276, 4, 625, 28/28, 8, 44 / 0 · GREENVALE-3 **209**, 2, 526, 28/28, 8, 31 / 0 · IRONMOOR-9 266, 4, 448, 27/28, 8, 49 / 0. GREENVALE-3 was the seed that kept 30 tools with a single forge in 13.20 and 144 here before this change; it now keeps 209 across all eight towns. Famine is untouched as a judgement — every seed still declares between twenty-seven and fifty-one of them — because nothing here changes a harvest, a granary or a price.
 
 The world is not the same world it was before the change: a town that keeps its tools works its seams harder, smelts more bars and orders more charcoal, and a century amplifies that. Populations move by a few per cent either way (ETERNAL-001 grows to 883 and loses one of its seven towns, STORMHOLD-7 gains a hundred and eleven residents and forty-six more tiles of road). This section is measured on the merged tree, which is why the whole table above was recorded again.
+
+## Foundation 13.36 — stone is under every town, so every town can quarry it
+
+13.35 taught a workshop with no forge to keep its own rack, which stopped the tools running to nothing but left the cause standing: a town could be founded where not one stone tile lay inside its whole neighbourhood. A throwaway probe of the five seeds at generation found **3–5 of every seed's eight towns with no stone in reach at all**, 4–6 with no ore, and 4–5 with neither. Siting scores farmland, fresh water and woodland only — stone was never a criterion. And the only thing in the world that quarries stone was the mine, which required an ore seam, so a town that had stone but no ore could not work it either.
+
+**Two changes.** Every site is now guaranteed at least one outcrop within its own five-tile neighbourhood: where none is there, one is placed on the highest reachable ground, preferring hills, mountain, peak and steppe. And a mine no longer requires iron or copper — a town with stone and no ore opens the same working as a quarry, and its miners staff it. Starting stone carries a floor of 12 loads, so even a nineteen-resident hamlet can afford the quarry (8 stone and 5 wood) on the day it is founded rather than waiting for a caravan that has no reason to come.
+
+Measured at year 100, all five seeds, *13.35 → 13.36*:
+
+| Seed | Tools | Smithies | Population | Famines / dead | Roads | Grain wasted |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 227.77 → 266.73 | 4 → 7 | 883 → 934 | 27/0 → 20/0 | 415 → 448 | 704,425 → 723,695 |
+| ASHEN-42 | 324.92 → 385.46 | 3 → 8 | 1,201 → 1,349 | 51/1 → 48/0 | 485 → 512 | 1,589,603 → 2,552,352 |
+| STORMHOLD-7 | 276.31 → 276.56 | 4 → 6 | 1,059 → 1,076 | 44/0 → 37/0 | 625 → 606 | 1,587,818 → 1,690,800 |
+| GREENVALE-3 | 209.09 → 231.04 | 2 → 5 | 891 → 784 | 31/0 → 48/0 | 526 → 536 | 2,611,466 → 2,287,083 |
+| IRONMOOR-9 | 266.00 → 248.06 | 4 → 7 | 1,067 → 802 | 49/0 → 36/0 | 448 → 448 | 1,151,502 → 702,368 |
+| **World** | **1,304.09 → 1,407.85** | **17 → 33** | **5,101 → 4,945** | **202/1 → 189/0** | **2,499 → 2,550** | **7,644,814 → 7,956,298** |
+
+- **The lottery is gone.** Forges nearly double, 17 → 33 across the forty towns, and the world holds 104 more tools with 156 fewer people. A town with a mine, a workshop and a shelf of bars no longer sits bare-handed because the ground under it was farmland. Seven towns still end the century without a smithy, but that is now a choice measured against other masonry, not an accident of where the seed put them.
+- **Population is not monotone, and the loss is real.** ASHEN-42 gains 148 residents and ETERNAL-001 51, while GREENVALE-3 gives up 107 and IRONMOOR-9 **265 (25%)**. The quarry takes hands from the fields and the roads take the stone the forge wanted; a century compounds both. This pass buys tools, not people, and the table says so seed by seed rather than on average.
+- **Famine is untouched as a rule and still shifts.** Declarations fall 202 → 189 and ASHEN-42's single famine death goes to none, so no seed now buries anyone of hunger. That is 13.34's messenger doing its work on a slightly different world, not a change to the famine.
+- **ASHEN-42 takes a town for the first time** (towns taken 0 → 1, wars 1 → 3, battles 10 → 18). More masonry means more roads and more crowns meeting at the end of them. It is recorded, not tuned.
+- **13.35's rack is kept.** A workshop without a forge still holds exactly the wear its own hands cause. It is now a fallback for the years between founding and the quarry's first sixty loads, rather than the cure for a fault in the ground.
+- **What is still bad.** Grain overflow is larger than before (7.96M against 7.64M across the five seeds) and there is still no store that keeps a good year against a bad one.
+
+**Verification.** `node build.js` twice identical at `5e32b28146f5b0deffbed81e954f5bbe`, and the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`, run in two batches. `node test/famine.js` needed one change: the largest town now keeps a second kitchen, and a grain-only failure fed its people for the whole famine, so the scenario holds the second harvest at zero as well — a total crop failure, which is what its comment always described — and passes (1 famine, 37 days, 3 of hunger, 0 outright starvation, 100 residents before and 72 after). `node test/panels.js` passes. Not verified: the page in a browser, and the new "Quarryable stone at every site" generation check has not been seen rendered.

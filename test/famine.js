@@ -39,6 +39,11 @@ const weakOf = p => {
   // harvest. The scenario is a failure the town cannot work its way out of — no stores and no crop.
   for (const s of w.settlements) {
     s.food = s === receiver ? s.population * 2 * 200 : 0;
+    // The second harvest is held at zero as well: gardens and herds are a crop, and a year whose
+    // grain failed but whose roots did not is a hungry year the town can survive, which is not the
+    // failure this scenario is written for. The largest town now keeps a kitchen of its own, so a
+    // grain-only failure fed its people for the whole famine and nobody starved.
+    s.produce = 0;
     // The daily sweep reassigns farmers, so the shortfall has to be made in the fields: one hand in
     // five is left on the land, which is too few to grow a year's food and too many to starve the
     // town outright. That is a famine of the shape the rule is written for.
@@ -56,7 +61,7 @@ town.businesses = marketBack;
 const dead = town.people.filter(p => !p.alive);
 const famineDead = dead.filter(p => p.deathCause === 'famine');
 const starved = dead.filter(p => p.deathCause !== 'famine' && /starv/i.test(String(p.deathCause || 'starved')));
-console.log(`famine on ${town.name}: declared ${town.famineCount} time(s), clock ${town.famineDays} days, ${town.famineDeaths} of hunger, ${starved.length} died of outright starvation`);
+console.log(`famine on ${town.name}: declared ${town.famineCount} time(s), clock ${town.famineDays} days, ${town.famineDeaths} of hunger, ${starved.length} died of outright starvation, produce held at ${Math.floor(town.produce || 0)}`);
 assert(town.famineCount >= 1, 'no famine was declared after sixty days without grain');
 assert(town.famineStartedDay % 365 === 60, `the famine was declared on day ${town.famineStartedDay}, not at a harvest check`);
 assert(town.famineDeaths > 0, 'nobody died in the famine');

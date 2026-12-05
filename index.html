@@ -343,7 +343,7 @@ function generate(seedText,W){
   const culture=cultures[Math.floor(sr()*cultures.length)],race=races[Math.floor(sr()*races.length)];
   const name=makeName(sr,'settlement',{culture,race,used:usedNames});
   const population=kind==='town'?Math.floor(70+sr()*45):kind==='village'?Math.floor(35+sr()*38):Math.floor(16+sr()*25);
-  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0,produce:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0,produce:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1,produce:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.round(population*.25),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,produce:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
+  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0,produce:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0,produce:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1,produce:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.max(12,Math.round(population*.25)),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,produce:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
  });
  // Settlement names are made unique inside the world by the generator itself.
  // Generate individuals and households, with essential labour weighted by local geography.
@@ -351,6 +351,15 @@ function generate(seedText,W){
  let personId=0;
  for(const s of settlements){
   const local=at(s.x,s.y),near=tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
+  // Stone is quarryable ground, not a rare seam. Site choice scores farmland and woodland only, so
+  // a town could be founded where not one stone tile lay inside its whole neighbourhood and never
+  // raise masonry at all — and stone is only ever quarried by a mine, which needs a seam to exist.
+  // Every site is now guaranteed an outcrop within reach of its own walls.
+  if(!near.some(t=>t.resources.includes('stone'))){
+   const reachable=near.filter(land);
+   const outcrop=reachable.filter(t=>['hills','mountain','peak','steppe'].includes(t.terrain)).sort((a,b)=>b.e-a.e)[0]||reachable.sort((a,b)=>b.e-a.e)[0];
+   if(outcrop)outcrop.resources.push('stone');
+  }
   const hasForest=near.some(t=>t.forest),hasOre=near.some(t=>t.resources.some(x=>x.includes('ore'))),hasFish=near.some(t=>t.terrain==='shallow');
   s.housing=Math.ceil(s.population/3);
   s.housingCapacity=s.population+Math.max(4,Math.ceil(s.population*.16));
@@ -400,6 +409,7 @@ function generate(seedText,W){
   {name:'Food-producing land',ok:tiles.some(t=>t.terrain==='fertile')&&tiles.some(t=>t.resources.includes('grazing')),detail:`${tiles.filter(t=>t.terrain==='fertile').length} fertile tiles and grazing terrain`},
   {name:'Forest and timber potential',ok:tiles.some(t=>t.forest),detail:`${tiles.filter(t=>t.forest).length} forest tiles`},
   {name:'Mineral resources',ok:tiles.some(t=>t.resources.includes('iron ore'))&&tiles.some(t=>t.resources.includes('copper ore')),detail:'Iron and copper deposits are present'},
+  {name:'Quarryable stone at every site',ok:settlements.every(s=>tiles.some(t=>t.resources.includes('stone')&&Math.hypot(t.x-s.x,t.y-s.y)<=5)),detail:'Every settlement has stone within its own neighbourhood'},
   {name:'Distinct generated names',ok:new Set(settlements.map(s=>s.name.toLowerCase())).size===settlements.length,detail:'Settlement names are unique in this world'},
   {name:'Generated population',ok:settlements.every(s=>s.people.length===s.population),detail:`${settlements.reduce((a,s)=>a+s.population,0)} named individuals generated`},
   {name:'Connected land mass',ok:connectedLand(tiles,W,H),detail:'Flood-fill checks the dominant traversable land region'}
@@ -441,7 +451,7 @@ function requestEmergencyFood(target){
 }
 const FACILITIES={
  logging:{icon:'🪵',label:'Timber yards',name:'Timber Yard',cost:{wood:100},requires:t=>t.some(x=>x.forest||x.treeStock>3),reason:'nearby woodland'},
- mine:{icon:'⛏️',label:'Mines',name:'Mine',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')&&(x.oreStock===undefined||x.oreStock>0)),reason:'an undepleted ore deposit'},
+   mine:{icon:'⛏️',label:'Mines',name:'Mine',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.includes('stone'))||t.some(x=>x.resources.some(r=>r==='iron ore'||r==='copper ore')&&(x.oreStock===undefined||x.oreStock>0)),reason:'an ore deposit or a stone seam'},
  stonework:{icon:'🪨',label:'Stoneworks',name:'Stoneworks',cost:{wood:5,stone:8},requires:t=>t.some(x=>x.resources.includes('stone')),reason:'nearby stone'},
  craft:{icon:'🔨',label:'Workshops',name:'Workshop',cost:{wood:50},requires:t=>t.some(x=>x.forest||x.resources.includes('stone')||x.resources.some(r=>r.includes('ore'))),reason:'nearby industrial resources'},
  // A smelter can be sited on stockpiled ore as well as on a live deposit: a settlement that
@@ -621,7 +631,7 @@ function autonomousInvestment(s,near){
  if(forest&&loggers>0&&!has('logging'))choices.push('logging');
  // A viable ore-and-wood site gets first refusal on its industrial prerequisites.
  if(pop>=80&&ore&&forest&&!has('logging')&&s.wood>=100)choices.push('logging');
- if(pop>=80&&deposit&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ if(pop>=80&&(deposit||stone)&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
  if(pop>=12&&!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Do not let routine civic investment continually outrank the industrial chain.
  if(pop>=8&&!has('market')&&s.wood>=75)choices.push('market');
@@ -633,7 +643,8 @@ function autonomousInvestment(s,near){
  if(forest&&craft>0&&has('logging')&&!has('craft')&&s.wood>=10&&s.stone>=4)choices.push('craft');
  if(!has('charcoal')&&s.wood>=6&&s.stone>=3&&(forest||s.wood>=pop*.08))choices.push('charcoal');
  // Build the mine before requiring miners; workers can only be assigned once it exists.
- if(deposit&&pop>=12&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
+ // A site with stone and no ore still has a quarry to open: the mine works masonry as well as metal.
+ if((deposit||stone)&&pop>=12&&!has('mine')&&s.wood>=5&&s.stone>=8)choices.push('mine');
  if(stone&&has('mine')&&!has('stonework')&&s.wood>=5&&s.stone>=8)choices.push('stonework');
  // Smelter construction costs 100 stone; the old 12-stone gate silently failed at build time.
  if(ore&&has('mine')&&has('charcoal')&&!has('smelter')&&s.stone>=100)choices.push('smelter');
@@ -1270,7 +1281,7 @@ function simulateDay(){
    const sustainableLoggers=Math.max(1,Math.floor(peakRegrowth/.28));
    if(s.loggers>sustainableLoggers){
     const spare=alive.filter(p=>p.occupation==='logger').slice(0,s.loggers-sustainableLoggers);
-    const alt=facilityCount(s,'mine')>0&&nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'))&&s.miners<Math.max(2,Math.floor(pop*.06))?'miner':facilityCount(s,'craft')>0&&s.craftspeople<Math.max(2,Math.floor(pop*.12))?'craftsperson':'farmer';
+    const alt=facilityCount(s,'mine')>0&&nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore')||t.resources.includes('stone'))&&s.miners<Math.max(2,Math.floor(pop*.06))?'miner':facilityCount(s,'craft')>0&&s.craftspeople<Math.max(2,Math.floor(pop*.12))?'craftsperson':'farmer';
     for(const l of spare)l.occupation=alt;
     s.loggers=alive.filter(p=>p.occupation==='logger').length;s.miners=alive.filter(p=>p.occupation==='miner').length;s.craftspeople=alive.filter(p=>p.occupation==='craftsperson').length;s.farmers=alive.filter(p=>p.occupation==='farmer').length;
     if(spare.length&&w.day%180===0)log('settlement',`LABOUR SHIFT: ${s.name} moves ${spare.length} woodcutter${spare.length===1?'':'s'} to ${alt==='miner'?'mining':alt==='craftsperson'?'workshop work':'farming'}; the nearby woodland sustains ${sustainableLoggers} cutter${sustainableLoggers===1?'':'s'} indefinitely.`);
@@ -1283,6 +1294,8 @@ function simulateDay(){
    // Resource-rich settlements may staff the first missing production role while reserves are safe.
    if(foodCover(s,pop)>=GRAIN.working){
     const oreSite=nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));
+    // A quarry is a mine without the vein: stone is workable ground whether or not there is ore.
+    const quarrySite=nearby.some(t=>t.resources.includes('stone'));
     const forestSite=nearby.some(t=>t.forest||(t.treeStock||0)>3);
     // A settlement short of timber answers that problem first: a woodcutter is worth more
     // than another miner while the hearths are cold.
@@ -1290,7 +1303,7 @@ function simulateDay(){
       // A market without a trader is a warehouse. This floor is checked before the bench and the
       // axe because every other trade in the world depends on somebody carrying it.
       facilityCount(s,'market')>0&&s.traders<Math.max(1,Math.floor(pop*.03))?'trader':
-      oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
+      (oreSite||quarrySite)&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
       forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(2,Math.floor(pop*.04))?'logger':
       facilityCount(s,'charcoal')>0&&forestSite&&facilityCount(s,'logging')===0&&s.loggers<Math.max(2,Math.floor(pop*.05))?'logger':
       craftPosts?'craftsperson':null;
@@ -1308,7 +1321,7 @@ function simulateDay(){
     const active=kind=>facilityCount(s,kind)>0;
     let target=null;
     // Staff the industrial chain once it exists and the settlement has sustained food reserves.
-    if(hasOre&&active('mine')&&s.miners<Math.max(2,Math.floor(pop*.06)))target='miner';
+    if((hasOre||hasStone)&&active('mine')&&s.miners<Math.max(2,Math.floor(pop*.06)))target='miner';
     else if(active('craft')&&craftPosts)target='craftsperson';
     else if(hasForest&&active('logging')&&s.loggers<Math.max(2,Math.floor(pop*.12)))target='logger';
     else if(active('market')&&s.traders<Math.max(1,Math.floor(pop*.06)))target='trader';
