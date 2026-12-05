@@ -418,3 +418,45 @@ Measured at year 100, all five seeds, *13.31 → 13.32*:
 - **Where the bad years land.** All 10 deaths are STORMHOLD-7's, the seed that carried 35 in the grain-only world; the other four finish famine-free. GREENVALE-3 ends with six living settlements instead of eight and 797 people, its smallest count of the recent builds — the reduced kitchen bites hardest there, and it is the one seed that lost settlements in this pass.
 - **Honest reading.** The two famines are the point, not a failure: the second kitchen is a buffer, not a shield, and 0.07 is the setting where a poor grain year still buries someone. Pushing lower buys more famines and a smaller world; pushing higher removes them entirely. There is no setting measured that gives *more* famines than grain alone, which is as it should be for an added food source.
 - **Verification.** `node build.js` twice identical at `359f4bd514f9f3fe142f27ccda43d078`; the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN` (STORMHOLD-7 now records 2 famines and 10 dead); `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. The 13.31 section above is superseded in its dial value only; its measurement stands as the row this pass compares against. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.33 — a second harvest as a good, bad years on both, and weather town by town
+
+Three changes and a long tuning pass. The first thing the pass found was a bug in its own first draft.
+
+**Food is a commodity again.** `s.produce` is a real store — roots, meat, fish and the herds — grown once a year from the ground around a town, eaten before the grain, spoiled at `GRAIN.produceSpoil = .55` a year against grain's .90, capped at `GRAIN.produceDays = 60` days of need, and traded on a barter line that sells above five days' worth and buys under fifteen. A region can now move its second harvest to the town whose grain year failed, which a buffer each town had to grow alone could never do.
+
+**Both harvests fail locally.** `s.harvestRust` (10% of town-years, quality × 0.30) and `s.secondaryBlight` (14%, quality × 0.30) are per-settlement draws. A famine has shapes now, and its history entry records both harvest percentages, so a rust year, a blight year and a year where both failed read differently in the chronicle.
+
+**Weather varies town by town.** Grain quality is 65% the regional `w.seasonQuality` and 35% a local draw, so a bad year can fall on two towns and leave the next standing — the first time a neighbour's surplus, a caravan and a migration have anywhere to go.
+
+**The bug the probe found.** The first draft harvested on `seasonDay === 60`, and `seasonDay` is `w.day % 90`: every town took four second harvests a year. The tuning done on that draft (five famines, nine dead, 4,903 people) was measuring four times the crop. It is fixed to `w.day % 365 === 60`, and every number below was re-measured after the fix.
+
+**Tuned**, each row a full century on five seeds with the annual harvest:
+
+| Config (crop / store / rust rate @ yield) | Famines / dead | Population | Tools |
+|---|---|---|---|
+| 0.12 / 45d / 10% @0.30 | 2/85 | 4,827 | 1,118.85 |
+| 0.14 / 45d / 8% @0.35 | 0/0 | 4,960 | 1,018.79 |
+| 0.13 / 45d / 9% @0.32 | 0/0 | 4,847 | 1,050.73 |
+| **0.12 / 60d / 10% @0.30 — shipped** | **4/24** | **4,619** | **993.23** |
+| 0.14 / 60d / 10% @0.30 | 2/84 | 4,772 | 1,120.80 |
+| 0.14 / 90d / 10% @0.30 | 1/98 | 4,834 | 1,091.00 |
+| 0.13 / 60d / 9% @0.31 | 0/0 | 5,126 | 1,097.43 |
+
+Measured at year 100, all five seeds, *13.32 → 13.33*:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 231.66 → 195.12 | 4 → 4 | 952 → 805 | 0/0 → 0/0 |
+| ASHEN-42 | 281.31 → 270.91 | 3 → 3 | 1,159 → 1,092 | 0/0 → **2/7** |
+| STORMHOLD-7 | 227.45 → 247.54 | 4 → 4 | 963 → 1,026 | 2/10 → 0/0 |
+| GREENVALE-3 | 142.63 → 102.48 | 2 → 2 | 797 → 753 | 0/0 → 0/0 |
+| IRONMOOR-9 | 182.63 → 177.18 | 2 → 2 | 1,049 → 943 | 0/0 → **2/17** |
+| **World** | **1,065.68 → 993.23** | **15 → 15** | **4,920 → 4,619** | **2/10 → 4/24** |
+
+- **Two of the three aims are met and one is missed.** Famines survive (four, on two seeds) and the dead are well under 35 (24). The world is **4,619, 275 short of 4,894 (5.6%)**, and tools give up 72 against 13.32. That is the honest trade: with a true annual second harvest, the food that used to hold the population at 4,900 now keeps famines alive instead.
+- **The dial is a knife edge.** 0.13 crop with 9% rust gives **no famine at all** and 5,126 people; 0.12 with 10% gives four famines and 4,619. A one-point change in either dial flips the outcome, which is why the shipped values are the measured row and not an interpolation.
+- **ASHEN-42's mass-mortality famine is the real remaining fault.** Whenever rust reaches that seed's large town, the famine runs a season and buries 84–98 — at 45, 60 and 90 days of second store alike. No buffer setting shortened it. That is a relief, evacuation or relief-timing fault, not a crop dial, and it is the next target.
+- **The UI now says it.** The settlement overview separates grain from the second store; the economy tab gives days of roots, meat and fish and both years' quality ("the gardens failed this year", "the harvest was lost to rust"); the world panel counts the second store on its own as well as inside food stores.
+
+**Verification.** `node build.js` twice identical at `5c6677223b6b8de5b3f696eb61ebf44f`; the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 106 before and 97 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle). Not verified: the page in a browser — the new lines are rendered by the panel test but were not looked at.
