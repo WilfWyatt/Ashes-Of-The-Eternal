@@ -126,6 +126,17 @@ for (const label of ['Steppe', 'Tundra', 'Swamp', 'Peak', 'Dirt road', 'Paved ro
 }
 for (const r of w.realms || []) assert(legendHtml.includes(r.name), `the key does not name the crown ${r.name}`);
 console.log('map key: terrains, markers, roads and every crown listed');
+// A contested town stores a crown id, and the ring has to resolve it to a colour.
+const sampleTown = w.settlements.find(s => s.people.some(p => p.alive));
+const rival = (w.realms || [])[1];
+if (rival) {
+  const before = sampleTown.contestedBy;
+  sampleTown.contestedBy = [rival.id];
+  const resolved = sim.debug.contestedRealm(sampleTown);
+  assert(resolved && resolved.colour === rival.colour, 'a contested town does not resolve its rival crown');
+  sampleTown.contestedBy = before;
+  console.log('contested: an id resolves to its crown for the ring');
+}
 
 // Tab choice survives the repaint the clock causes every twelve ticks.
 sim.debug.showInspectTab('chronicle');
