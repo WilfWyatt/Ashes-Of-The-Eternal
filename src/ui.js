@@ -154,7 +154,7 @@ function renderMapLegend(){
  const realms=world.realms||[];
  if(realms.length)for(const r of realms)parts.push(sw(`background:${r.colour}`,`${r.name} · ${r.members.length} town${r.members.length===1?'':'s'}`));
  else parts.push('<span>No crown holds ground yet</span>');
-   parts.push(title('State'),sw('background:none;border:2px dashed #e3b155;border-radius:50%','Food shortage'),sw('background:none;border:3px solid #e2683f;border-radius:50%','Famine'),sw('background:none;border:2px dotted #b48ce0;border-radius:50%','Fever'),sw('background:none;border:2px dashed #d88773;border-radius:50%','Contested'));
+   parts.push(title('State'),sw('background:none;border:2px dashed #e3b155;border-radius:50%','Food shortage'),sw('background:none;border:3px solid #e2683f;border-radius:50%','Famine'),sw('background:none;border:2px dotted #b48ce0;border-radius:50%','Fever'),sw('background:none;border:2px dashed #d88773;border-radius:50%','Contested, in the rival crown colour'));
  el.innerHTML=parts.join('');
 }
 // Text on the map gets a dark halo rather than a plate behind it: terrain colours are too varied
@@ -262,16 +262,16 @@ function draw(){
    ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#292e29';ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();
   }
   // Pressure is drawn as rings around the town rather than pips beside it: a 3px dot disappeared at
-  // 1× on a busy map, and a ring cannot be mistaken for a tile mark. Famine is the heaviest ring.
+  // 1× on a busy map, and a ring cannot be mistaken for a tile mark. The radii are spaced so none of
+  // them touches the gold selection ring at +3.5, and the dash says the same thing as the colour, so
+  // a shortage ring on a selected town still reads as two rings.
   if(MAP_LAYERS.pressure&&living){
-   // Radii are spaced apart and the dash pattern carries the meaning as well as the colour: a solid
-   // amber ring sat on top of the gold selection ring and the two merged into one gold blob.
-   const famine=(s.famineDays||0)>0,shortage=!famine&&s.foodShortageDays>0;
-   if(famine){ctx.strokeStyle='#e2683f';ctx.lineWidth=3;ctx.setLineDash([]);ctx.beginPath();ctx.arc(x,y,radius+9,0,Math.PI*2);ctx.stroke()}
-   else if(shortage){ctx.strokeStyle='#e3b155';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(x,y,radius+9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
-   if((s.epidemicDays||0)>0){ctx.strokeStyle='#b48ce0';ctx.lineWidth=2;ctx.setLineDash([2,2]);ctx.beginPath();ctx.arc(x,y,radius+12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+   const ring=(gap,colour,width,dash)=>{ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.arc(x,y,radius+gap,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])};
+   if((s.famineDays||0)>0)ring(9,'#e2683f',3,[]);
+   else if(s.foodShortageDays>0)ring(9,'#e3b155',2,[4,3]);
+   if((s.epidemicDays||0)>0)ring(12,'#b48ce0',2,[2,2]);
    const rival=contestedRealm(s);
-   if(rival&&rival.colour){ctx.strokeStyle=rival.colour;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();ctx.arc(x,y,radius+15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+   if(rival)ring(15,rival.colour,2,[6,4]);
   }
  }
  // Names: towns and cities at any zoom, hamlets once the map is magnified enough to hold them. A
