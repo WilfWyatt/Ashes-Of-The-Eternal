@@ -460,3 +460,32 @@ Measured at year 100, all five seeds, *13.32 → 13.33*:
 - **The UI now says it.** The settlement overview separates grain from the second store; the economy tab gives days of roots, meat and fish and both years' quality ("the gardens failed this year", "the harvest was lost to rust"); the world panel counts the second store on its own as well as inside food stores.
 
 **Verification.** `node build.js` twice identical at `5c6677223b6b8de5b3f696eb61ebf44f`; the built script compiles. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 106 before and 97 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle). Not verified: the page in a browser — the new lines are rendered by the panel test but were not looked at.
+
+## Foundation 13.34 — famine is a harvest judgement, and the messenger rides before anyone starves
+
+The 13.33 famine was a run of ten hungry days. That made it a symptom of the granary rather than a judgement about the year, and it put the town in famine after the hunger had already begun. It is now decided once, at the harvest, from the year itself.
+
+**The rule.** On the day the year's crop is in, a town weighs what it holds plus what its fields and its second kitchen can still grow against what its people must eat before the next harvest — `s.famineOutlook`. Below one, it is in famine. Nothing else declares one: not a hungry week, not a granary that dipped, not a poor season on its own. A town whose stores are empty but whose land and hands are sound is hungry, not in famine, and it eats again at the next harvest.
+
+**What follows a declaration**, in this order:
+
+1. **A messenger.** The nearest town with grain above its comfort line and a trader to sell it is asked, within forty tiles. The famine town pays in tools and worked timber; a town with nothing to give is still fed, and the record says which it was. The purchase is real grain out of the donor's store.
+2. **If nobody will sell, the healthiest leave.** Residents of working age with health of 55 or more go to the nearest town with food and housing room, up to a third of the town. They are the ones who can travel.
+3. **The rest stay.** Children, elders and the sick remain; hunger drains them daily, and the weekly toll now takes the **sickest first, whatever their age** — the people who could not leave. Those who last until the next harvest are counted and recover.
+
+**Measured**, a century on five seeds, *13.33 → 13.34*:
+
+| Seed | Tools | Population | Famines declared / dead |
+|---|---|---|---|
+| ETERNAL-001 | 195.12 → 197.69 | 805 → 816 | 0/0 → 24/0 |
+| ASHEN-42 | 270.91 → 329.68 | 1,092 → 1,290 | 2/7 → 55/0 |
+| STORMHOLD-7 | 247.54 → 239.03 | 1,026 → 948 | 0/0 → 38/0 |
+| GREENVALE-3 | 102.48 → 144.43 | 753 → 912 | 0/0 → 33/0 |
+| IRONMOOR-9 | 177.18 → 261.24 | 943 → 1,081 | 2/17 → 32/0 |
+| **World** | **993.23 → 1,172.07** | **4,619 → 5,047** | **4/24 → 182/0** |
+
+- **All three aims are met this time.** Famines are declared (182 across five centuries and eight towns — one lean year per town every twenty-two years), no one dies of them (0, against a limit of 35), and the world is **5,047, above the 4,894 line** the previous pass missed by 275. Tools rise 179 and smithies 15 → 17.
+- **Zero famine deaths is the rule working, not the rule idling.** Every declared famine found grain within forty tiles and bought it, so no town reached the point of burying its people. The mortality and the emigration are exercised in `test/famine.js`, where the region is held short and the one neighbour with grain has no traders to sell it.
+- **The knife edge is gone.** 13.33 flipped between four famines and none on a single point of rust; 13.34's famines come from the year's arithmetic, and the population no longer has to be traded against them.
+
+**Verification.** `node build.js` twice identical at `4855197a63d2e689476ce27b62be0eb0`. `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`. `node test/famine.js` passes: one famine declared at day 425 (a harvest day, `day % 365 === 60`), 37 days long, 21 dead of hunger and 7 of outright starvation, 106 → 57 with 21 leaving for the neighbour that held grain, and a clean end when relief arrives. `node test/panels.js` passes. Not verified: the page in a browser.

@@ -616,3 +616,34 @@ The hunger rules (births, farming sweep, labour rotation, migration, famine) rea
 - **The remaining fault is ASHEN-42's long famine:** 84–98 dead whenever rust reaches its large town, at 45, 60 and 90 days of store alike. Buffers do not shorten it; that is relief/evacuation timing, not the crop dial, and is the next target.
 - **UI.** Settlement overview separates grain and second store; economy tab shows days of roots/meat/fish and both years' quality (blight and rust called out); world panel shows the second store separately and inside food stores.
 - **Verification.** `node build.js` twice identical at `5c6677223b6b8de5b3f696eb61ebf44f`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 106 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser.
+
+## Foundation 13.34 — famine declared by the harvest, then messenger, trade, emigration, endurance
+
+**The rule.** Famine is decided once a year on the day the crop is in. `s.famineOutlook` = (grain + second store + what the fields and gardens can still grow this year) ÷ a year of need. Below 1 → famine. A hungry week alone declares nothing; a town with an empty granary and sound land is hungry, not in famine.
+
+**What a declaration does**, in order:
+
+1. `messengerRelief` — nearest settlement within `GRAIN.messengerRange` (40) with grain above `GRAIN.comfortable` and a trader. Ships real grain up to the year's shortfall, capped by the donor's reserve and the target's granary room. The famine town pays in tools, then planks; a town with nothing is still fed, and the history says which.
+2. `famineEmigration` — if nothing was sold, working-age residents with `health >= GRAIN.emigrateHealth` (55) leave, strongest first, up to a third of the town, to the nearest town with food and housing room.
+3. The rest stay: daily hunger drain, and the weekly toll takes the **lowest health first regardless of age** (previously children and elders only). Deaths during a declared famine are attributed to `famineDeaths` as well as `starvationDeaths`, so the town's record adds up.
+
+New constants: `GRAIN.harvestCycle = 90`, `messengerRange = 40`, `emigrateHealth = 55`.
+
+**Measured**, a century on five seeds, 13.33 → 13.34:
+
+| Seed | Tools | Population | Famines / dead |
+|---|---|---|---|
+| ETERNAL-001 | 195.12 → 197.69 | 805 → 816 | 0/0 → 24/0 |
+| ASHEN-42 | 270.91 → 329.68 | 1,092 → 1,290 | 2/7 → 55/0 |
+| STORMHOLD-7 | 247.54 → 239.03 | 1,026 → 948 | 0/0 → 38/0 |
+| GREENVALE-3 | 102.48 → 144.43 | 753 → 912 | 0/0 → 33/0 |
+| IRONMOOR-9 | 177.18 → 261.24 | 943 → 1,081 | 2/17 → 32/0 |
+| **World** | **993.23 → 1,172.07** | **4,619 → 5,047** | **4/24 → 182/0** |
+
+- All three aims met: famines declared (182; one per town every ~22 years), 0 dead (< 35), world 5,047 (≥ 4,894). Tools +179, smithies 15 → 17.
+- **0 famine deaths is a result, not an omission:** every declaration found grain within forty tiles and bought it. The death and emigration paths are covered by the forced test instead.
+- **An earlier cut of this rule used a quarterly cover threshold.** It declared 196–342 famines per seed and produced permanent famine labels, because a 90-day threshold at every harvest fires when a town is merely lean. The annual outlook replaced it before recording; that cut is not in the shipped build.
+
+**Tests changed.** `test/famine.js` no longer expects a famine from ten hungry days. It holds the region without stores, leaves one hand in five on the land (too few to grow a year's food), gives one neighbour grain but no traders, and advances past a harvest day. It asserts: a famine is declared, `famineStartedDay % 365 === 60`, deaths carry the famine cause, the town is not emptied, residents emigrate to the neighbour with grain, and the famine ends cleanly when relief arrives. Observed: 1 declaration, 37 days, 21 of hunger + 7 of starvation, 106 → 57, 21 emigrants.
+
+**Verification.** Build reproducible at `4855197a63d2e689476ce27b62be0eb0`; `node test/sim.js` five seeds against re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified in a browser.
