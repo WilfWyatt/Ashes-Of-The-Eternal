@@ -228,3 +228,18 @@ Presentation only: `src/sim.js` was not touched, so the five-seed table of 13.18
 - **Phone.** The menu wraps as three rows of two buttons with `.menubar button{flex:1 1 calc(50% - 6px)}` under 560px; panels gained `scroll-margin-top:96px` so their headings are not hidden beneath the sticky header when scrolled to.
 - `node build.js` twice identical (`8b22acd8…`); `node --check` clean; `node test/sim.js` passes all five seeds in two batches (3 + 2); `node test/famine.js` passes; `node test/panels.js` passes.
 - Not verified: the layout at widths between 560 and 850 pixels, and on a real phone rather than an emulated viewport. The screenshots taken at 1440 and 390 were reviewed and are in `artifacts/`.
+
+## Foundation 13.21 — the tool collapse, root-caused
+**Finding.** The 13.20 harvest change was not the cause. Tools can only be made where a smithy stands, a smithy costs `{stone:60, metalBars:2}`, and stone comes only from `min(miners*.025, stoneTiles*.1)` — a settlement with no stone tile nearby earns none. `test/tools-diag.js` (a throwaway runner, deleted after the investigation) advanced one seed ten years at a time and printed the iron chain per town. On GREENVALE-3 the pre-retune file (`77650a3`) shows Bunhole banking 60 stone and building the seed's second smithy, ending at 83 tools with no mine and no ore; the retuned century shows the same town topping out at 31 stone and never building one. Smithy count 2 → 1, tools 139 → 30, and the other six towns sat on ore stockpiles (Elenlor: 109 ore, 34 miners, no smithy, no tools) that were never worked. The harvest retune only reshuffled which town won the stone lottery.
+
+**Rejected experiments** (all measured over five seeds):
+- Smithy `{stone:25, metalBars:2}`: tools 30 → 58 and 21 → 129, but stone also pays for paved roads, so paving rose and **STORMHOLD-7 lost every famine** (7/11 → 0/0). Reverted.
+- Tools added to the barter `defs` (`base:6, need:p*.12, reserve:p*.06`, later `base:5`): nearly inert — settlements needing tools have `traders === 0` and are excluded from `active`. At base 6 GREENVALE-3 fell to 20 tools (forges sold their racks); at base 5 to 53 while IRONMOOR-9 stayed at 21. Removed.
+
+**Shipped.** `smithRate = blacksmith ? .003 + craft*.005 : (workshopActive ? .0004 + craft*.0008 : 0)` and the gate `canForge = blacksmith || workshopActive` on `toolMetal` (the gate sits on `toolMetal`, not only on the rate — the first attempt was dead code and all five seeds passed unchanged, which is how that was caught). A workshop without a forge now holds its rack at about replacement rate; a forge still builds one up.
+
+**New five-seed table** (year 100): ETERNAL-001 roads 280, paved 16/21, smithies 3, tools 255.26, pop 933, living 8, granaries 6, famines 5/29 · ASHEN-42 507, 27/28, 2, 246.99, 1,478, 8, 10, 0/0 · STORMHOLD-7 519, 28/28, 5, 342.51, 1,062, 8, 8, 8/22 · GREENVALE-3 389, 21/28, 2, 181.51, 823, 8, 6, 0/0 · IRONMOOR-9 398, 18/21, 3, 155.53, 881, 7, 8, 0/0. Grain overflowed: 2,557,605 / 5,752,503 / 7,532,066 / 4,775,413 / 1,938,123. Wars 3/2/0/0/3, battles 16/16/0/0/16, war deaths 39/25/0/0/34, contested 1/4/2/2/4.
+- GREENVALE-3 tools 30 → 182 and IRONMOOR-9 21 → 156; smithies 1 → 2 and 2 → 3.
+- Famine is no longer a single-seed phenomenon: ETERNAL-001 joins STORMHOLD-7 (5 famines/29 dead and 8/22).
+- Populations move everywhere (ASHEN-42 +234, IRONMOOR-9 −1 town) because a tool rack changes how hard the seams are worked and the century amplifies it. This is a different world, not a patched one.
+- `test/sim.js` golden table updated; all five seeds pass, as do `node test/famine.js` and `node test/panels.js`; `node build.js` idempotent.

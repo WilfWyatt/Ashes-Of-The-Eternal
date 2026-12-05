@@ -1088,11 +1088,21 @@ function simulateDay(){
   const toolUsers=(s.miners||0)+(s.craftspeople||0);
   // A blacksmith needs iron and a haft for each tool; a town with no smith can only wear out what it
   // already has.
-  const smithRate=.003+craft*.005;
+  // A town with a workshop but no smithy still beats iron at its own hearth; it is a slow, poor
+  // job next to a proper forge, but it keeps the settlement in hammers. Before this, a smithy was
+  // the only way to make a single tool, and whether a town raised one came down to whether it ever
+  // banked sixty loads of masonry — which only towns with a stone seam nearby could do. A seed's
+  // entire tool supply therefore hung on one town's luck: GREENVALE-3 kept two smithies and 139
+  // tools in one century and one smithy and 30 in the next, with nothing but the harvest changed.
+  // Marshalled so a workshop roughly replaces what its own hands wear out and no more: it is a
+  // floor under the tool rack, not a second smithy. The forge is what builds one up.
+  const smithRate=facilityCount(s,'blacksmith')>0?.003+craft*.005:(workshopActive?.0004+craft*.0008:0);
   // A bar of iron is enough for three tool heads; the haft is one length of timber each. Without
   // bars a smithy falls back on a bloomery: raw ore at half the yield, burning charcoal.
   const barHeads=(Number(s.metalBars)||0)*3,oreHeads=(Number(s.ore)||0)*1.5,fuelHeads=(Number(s.charcoal)||0)*2.5;
-  const toolMetal=facilityCount(s,'blacksmith')>0?Math.min(barHeads+Math.min(oreHeads,fuelHeads),smithRate):0,toolWood=Math.min(s.wood,toolMetal),toolMade=Math.min(toolMetal,toolWood);
+  // Any workshop can beat iron at its own hearth; only a smithy makes a trade of it.
+  const canForge=facilityCount(s,'blacksmith')>0||workshopActive;
+  const toolMetal=canForge?Math.min(barHeads+Math.min(oreHeads,fuelHeads),smithRate):0,toolWood=Math.min(s.wood,toolMetal),toolMade=Math.min(toolMetal,toolWood);
   const fromBars=Math.min(Number(s.metalBars)||0,toolMade/3),oreHeadsLeft=Math.max(0,toolMade-fromBars*3);
   s.metalBars=(Number(s.metalBars)||0)-fromBars;
   s.ore=(Number(s.ore)||0)-oreHeadsLeft/1.5;
