@@ -136,16 +136,24 @@ function renderMapLegend(){
   sw('background:#b9b9a8','Tundra'),sw('background:#5a6f5a','Swamp'),sw('background:#426847','Forest ▲'),
   sw('background:#7e806e','Hills'),sw('background:#d1d0c3','Mountains ▲'),sw('background:#d7e1dc','Peak'),sw('background:#58c6d6','River'),
   title('Settlements'),
-  sw('background:#111411;border:1px solid #7c826f','Village'),sw('background:#111411;border:1px solid #7c826f','Town and city (larger marker)'),
+  sw('background:#111411;border:1px solid #7c826f;width:8px;height:8px','Village'),sw('background:#111411;border:1px solid #7c826f;width:14px;height:14px','Town and city'),
   sw('background:none;border:2px solid #6fa6c2','Crown capital'),sw('background:none;border:2px dashed #9b9b8f','Abandoned'),sw('background:#f3d17b','Selected'),
   title('Roads and trade'),
-  sw('background:#8c7f66','Dirt road'),sw('background:#e6d2a6','Paved road'),sw('background:#d9b86c66','Caravan route'),sw('background:#f3d17b','Followed route'),
+  sw('background:#8c7f66;width:16px;height:3px','Dirt road'),sw('background:#e6d2a6;width:16px;height:3px','Paved road'),sw('background:#d9b86c99;width:16px;height:3px','Caravan route'),sw('background:#f3d17b;width:16px;height:3px','Followed route'),
+  title('Resources'),
+  sw('background:#e08a3c','Ore seam'),sw('background:#cfcfc4;width:8px;height:8px','Stone'),
   title('Crowns')];
  const realms=world.realms||[];
  if(realms.length)for(const r of realms)parts.push(sw(`background:${r.colour}`,`${r.name} · ${r.members.length} town${r.members.length===1?'':'s'}`));
  else parts.push('<span>No crown holds ground yet</span>');
  parts.push(title('State'),sw('background:#e3b155','Food shortage'),sw('background:#e2683f','Famine'),sw('background:#b48ce0','Fever'),sw('background:none;border:2px dashed #d88773','Contested'));
  el.innerHTML=parts.join('');
+}
+// Text on the map gets a dark halo rather than a plate behind it: terrain colours are too varied
+// for a bare label to read, and a filled plate hid whatever marker it landed on.
+function mapText(text,x,y,colour){
+ ctx.lineWidth=2.5;ctx.strokeStyle='#0d120d';ctx.strokeText(text,x,y+1);
+ ctx.fillStyle=colour;ctx.fillText(text,x,y+1);
 }
 function draw(){
  const w=world,scale=MAP_SCALE;canvas.width=w.W*scale;canvas.height=w.H*scale;clampMapView();
@@ -163,29 +171,63 @@ function draw(){
   for(const t of w.tiles){
    const crown=owners[t.y*w.W+t.x];if(crown<0)continue;
    const realm=realms[crown];if(!realm)continue;
-   ctx.fillStyle=realm.colour+'33';ctx.fillRect(t.x*scale,t.y*scale,scale,scale);
+   ctx.fillStyle=realm.colour+'73';ctx.fillRect(t.x*scale,t.y*scale,scale,scale);
   }
+  const landAt=(x,y)=>x>=0&&y>=0&&x<w.W&&y<w.H&&!['deep','shallow'].includes(w.tiles[y*w.W+x].terrain);
   for(const t of w.tiles){
    const here=owners[t.y*w.W+t.x];if(here<0)continue;
    const realm=realms[here];if(!realm)continue;
-   ctx.fillStyle=realm.colour+'cc';
    const right=t.x+1<w.W?owners[t.y*w.W+t.x+1]:-1,down=t.y+1<w.H?owners[(t.y+1)*w.W+t.x]:-1;
-   if(right>=0&&right!==here)ctx.fillRect(t.x*scale+scale-1,t.y*scale,1,scale);
-   if(down>=0&&down!==here)ctx.fillRect(t.x*scale,t.y*scale+scale-1,scale,1);
+   const x=t.x*scale,y=t.y*scale;
+   // Two crowns meeting get the crown colour over a dark under-line; land held by nobody gets a
+   // single dark line, so a realm's edge against the wilds is visible without reading as a border.
+   if(right>=0&&right!==here){ctx.fillStyle='#0d120dcc';ctx.fillRect(x+scale-3,y,3,scale);ctx.fillStyle=realm.colour+'e6';ctx.fillRect(x+scale-2,y,2,scale)}
+   else if(right<0&&landAt(t.x+1,t.y)){ctx.fillStyle='#0d120dcc';ctx.fillRect(x+scale-2,y,2,scale)}
+   if(down>=0&&down!==here){ctx.fillStyle='#0d120dcc';ctx.fillRect(x,y+scale-3,scale,3);ctx.fillStyle=realm.colour+'e6';ctx.fillRect(x,y+scale-2,scale,2)}
+   else if(down<0&&landAt(t.x,t.y+1)){ctx.fillStyle='#0d120dcc';ctx.fillRect(x,y+scale-2,scale,2)}
   }
   for(const realm of realms){
    const seat=w.settlements.find(s=>s.id===realm.capitalId);if(!seat)continue;
    const x=seat.x*scale+scale/2,y=seat.y*scale+scale/2;
    ctx.strokeStyle=realm.colour;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();
-   ctx.fillStyle='#f2ecdc';ctx.font=`bold ${Math.round(11/mapView.zoom)}px system-ui,sans-serif`;
-   ctx.fillText(realm.name.replace(/^The /,''),x+12/mapView.zoom,y-7/mapView.zoom);
+   const crownSize=Math.round(11/mapView.zoom),label=realm.name.replace(/^The /,'');
+   ctx.font=`bold ${crownSize}px system-ui,sans-serif`;
+   // Beside the ring, not above or centred on it: either of those put the plate across its own
+   // capital's marker, and the crown is named after that town anyway.
+   mapText(label,x+13/mapView.zoom,y+crownSize*.35,'#f2ecdc');
   }
  }
  // Roads: surfaced ground is laid by a paved route, so the map can tell a dirt track from the stone
  // road a century of quarrying paid for.
  const pavedTiles=new Set();
  for(const r of (w.routes||[]))if(r.paved)for(const i of r.path)pavedTiles.add(i);
- for(const t of w.tiles)if(t.road){const x=t.x*scale,y=t.y*scale;ctx.fillStyle=pavedTiles.has(t.y*w.W+t.x)?'#e6d2a6':'#8c7f66';ctx.fillRect(x+4,y+4,2,2)}
+ // A road is drawn as a band through the tile and out to each neighbouring road tile, so a road
+ // reads as a line rather than a row of specks.
+ const roadAt=(x,y)=>x>=0&&y>=0&&x<w.W&&y<w.H&&w.tiles[y*w.W+x].road;
+ for(const t of w.tiles){
+  if(!t.road)continue;
+  const x=t.x*scale,y=t.y*scale;
+  ctx.fillStyle=pavedTiles.has(t.y*w.W+t.x)?'#e6d2a6':'#8c7f66';
+  ctx.fillRect(x+3.5,y+3.5,3,3);
+  if(roadAt(t.x+1,t.y))ctx.fillRect(x+scale/2,y+3.5,scale/2,3);
+  if(roadAt(t.x-1,t.y))ctx.fillRect(x,y+3.5,scale/2,3);
+  if(roadAt(t.x,t.y+1))ctx.fillRect(x+3.5,y+scale/2,3,scale/2);
+  if(roadAt(t.x,t.y-1))ctx.fillRect(x+3.5,y,3,scale/2);
+ }
+ // Resources: the ground itself already shows fertile soil by its colour, so this marks only what
+ // no terrain colour tells you — the ore seam and the quarryable stone. Fertile pips were drawn
+ // once and put a mark on fifteen per cent of the map; the terrain colour does that job better.
+ if(MAP_LAYERS.resources){
+  for(const t of w.tiles){
+   const res=t.resources||[],x=t.x*scale,y=t.y*scale;
+   const ore=res.some(r=>r.includes('ore')),stone=res.includes('stone');
+   if(!ore&&!stone)continue;
+   // Ore is the scarce one and gets a rimmed pip; stone is guaranteed at every site now, so it is
+   // only a small grey speck rather than a second set of markers competing with the towns.
+   if(ore){ctx.fillStyle='#0d120d';ctx.fillRect(x+scale-5,y+scale-5,5,5);ctx.fillStyle='#e08a3c';ctx.fillRect(x+scale-4,y+scale-4,3,3)}
+   else{ctx.fillStyle='#cfcfc4';ctx.fillRect(x+scale-3,y+scale-3,2,2)}
+  }
+ }
  // Recent caravan routes are drawn faintly so there is something to click; the followed one is
  // drawn alone and in gold, so a single road stays legible across a busy map.
  const followed=w.followCaravan?caravanByKey(w.followCaravan):null;
@@ -213,19 +255,22 @@ function draw(){
   }
   if(MAP_LAYERS.pressure&&living){
    const famine=(s.famineDays||0)>0,shortage=!famine&&s.foodShortageDays>0;
-   if(famine||shortage){ctx.fillStyle=famine?'#e2683f':'#e3b155';ctx.beginPath();ctx.arc(x+radius+3,y-radius-1,2.6,0,Math.PI*2);ctx.fill()}
-   if((s.epidemicDays||0)>0){ctx.strokeStyle='#b48ce0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.stroke()}
+   if(famine||shortage){ctx.fillStyle='#0d120d';ctx.beginPath();ctx.arc(x+radius+3,y-radius-1,4.4,0,Math.PI*2);ctx.fill();ctx.fillStyle=famine?'#e2683f':'#e3b155';ctx.beginPath();ctx.arc(x+radius+3,y-radius-1,3.2,0,Math.PI*2);ctx.fill()}
+   if((s.epidemicDays||0)>0){ctx.strokeStyle='#b48ce0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius+2.5,0,Math.PI*2);ctx.stroke()}
    const rival=(s.contestedBy||[])[0];
-   if(rival&&rival.colour){ctx.strokeStyle=rival.colour;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x,y,radius+5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+   if(rival&&rival.colour){ctx.strokeStyle=rival.colour;ctx.lineWidth=2;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x,y,radius+5.5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
   }
  }
- // Names: towns and cities at any zoom, hamlets once the map is magnified enough to hold them.
- ctx.font=`${Math.round(10/mapView.zoom)}px system-ui,sans-serif`;
+ // Names: towns and cities at any zoom, hamlets once the map is magnified enough to hold them. A
+ // capital keeps only its crown's name, since the crown is named after it and two labels collided.
+ const labelSize=Math.round(10/mapView.zoom);
+ ctx.font=`${labelSize}px system-ui,sans-serif`;
+ const capitals=new Set((w.realms||[]).map(r=>r.capitalId));
  for(const s of w.settlements){
+  if(capitals.has(s.id))continue;
   if(s.kind==='hamlet'&&mapView.zoom<2)continue;
   if((s.abandoned||!s.people.some(p=>p.alive))&&mapView.zoom<2)continue;
-  ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#d8ddcd';
-  ctx.fillText(s.name,s.x*scale+scale/2+7/mapView.zoom,s.y*scale+scale/2-7/mapView.zoom);
+  mapText(s.name,s.x*scale+scale/2+7/mapView.zoom,s.y*scale+scale/2-6/mapView.zoom,s.id===w.selectedId?'#f3d17b':'#d8ddcd');
  }
  ctx.setTransform(1,0,0,1,0,0);
  renderMapLegend();
