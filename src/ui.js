@@ -67,21 +67,125 @@ function renderFollowBar(){
 }
 
 function terrainColor(t){if(t.river)return C.river;return C[t.terrain]||C.grass}
-function draw(){
- const w=world,scale=10;canvas.width=w.W*scale;canvas.height=w.H*scale;ctx.fillStyle='#101510';ctx.fillRect(0,0,canvas.width,canvas.height);
- for(const t of w.tiles){const x=t.x*scale,y=t.y*scale;ctx.fillStyle=terrainColor(t);ctx.fillRect(x,y,scale,scale);if(['mountain','peak'].includes(t.terrain)){ctx.fillStyle='#ffffff35';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}else if(t.forest){ctx.fillStyle='#152d20';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}}
- // Claims: the country nearest each crown, tinted so the map shows whose land this is. Ground
- // beyond every capital's reach is claimed by nobody.
- if(w.realms&&w.realms.length>1){
-  const seats=w.realms.map(r=>({r,c:w.settlements.find(s=>s.id===r.capitalId)})).filter(x=>x.c);
-  for(const t of w.tiles){
+// ── The map: what it draws, and the key that explains it ─────────────────────────────────────
+// The map is a view of the world and never a source of it: layers and zoom change what is painted
+// and nothing else. Territory is read from the crowns' own member lists, so the ground a crown is
+// shown holding is the ground its towns actually answer from.
+const MAP_SCALE=10;
+const MAP_LAYERS={terrain:true,crowns:true,resources:false,pressure:false};
+const mapView={zoom:1,panX:0,panY:0};
+let mapTerritoryCache={signature:null,owners:null},mapLegendSignature='';
+function mapSignature(w){
+ if(!w)return '';
+ return (w.realms||[]).map(r=>r.id+r.colour).join('|')+'#'+w.settlements.map(s=>s.id+s.realmId+s.x+','+s.y+(s.abandoned?'A':'')).join('|');
+}
+// Whose ground is this: each living town claims the five-tile neighbourhood the simulation already
+// uses for its resources, and where two crowns overlap the nearer town's crown holds the tile.
+// Water belongs to nobody, and land no town reaches is unclaimed rather than painted by distance.
+function territoryOwners(w){
+ const signature=mapSignature(w);
+ if(mapTerritoryCache.signature===signature)return mapTerritoryCache.owners;
+ const owners=new Int8Array(w.tiles.length).fill(-1),reach=new Float32Array(w.tiles.length).fill(Infinity);
+ const crowns=new Map((w.realms||[]).map((r,i)=>[r.id,i]));
+ for(const s of w.settlements){
+  const crown=crowns.get(s.realmId);
+  if(crown===undefined||s.abandoned||!s.people.some(p=>p.alive))continue;
+  for(let dy=-5;dy<=5;dy++)for(let dx=-5;dx<=5;dx++){
+   const d=Math.hypot(dx,dy);if(d>5)continue;
+   const x=s.x+dx,y=s.y+dy;if(x<0||y<0||x>=w.W||y>=w.H)continue;
+   const i=y*w.W+x,t=w.tiles[i];
    if(t.terrain==='deep'||t.terrain==='shallow')continue;
-   let best=null;
-   for(const {r,c} of seats){const d=Math.hypot(c.x-t.x,c.y-t.y);if(!best||d<best.d)best={r,d}}
-   if(best&&best.d<=18){ctx.fillStyle=best.r.colour+'22';ctx.fillRect(t.x*scale,t.y*scale,scale,scale)}
+   if(d<reach[i]-1e-9){reach[i]=d;owners[i]=crown}
   }
  }
- for(const t of w.tiles)if(t.road){const x=t.x*scale,y=t.y*scale;ctx.fillStyle='#c3ad84';ctx.fillRect(x+4,y+4,2,2)}
+ mapTerritoryCache={signature,owners};
+ return owners;
+}
+function clampMapView(){
+ if(!world)return;
+ const baseW=world.W*MAP_SCALE,baseH=world.H*MAP_SCALE;
+ mapView.zoom=clamp(mapView.zoom,1,3);
+ mapView.panX=clamp(mapView.panX,0,Math.max(0,baseW-baseW/mapView.zoom));
+ mapView.panY=clamp(mapView.panY,0,Math.max(0,baseH-baseH/mapView.zoom));
+}
+function setMapLayer(layer,on){
+ if(!Object.prototype.hasOwnProperty.call(MAP_LAYERS,layer))return;
+ MAP_LAYERS[layer]=on===undefined?!MAP_LAYERS[layer]:!!on;
+ const button=$('layer-'+layer);
+ if(button){button.classList.toggle('active',MAP_LAYERS[layer]);button.classList.toggle('secondary',!MAP_LAYERS[layer]);button.setAttribute('aria-pressed',MAP_LAYERS[layer]?'true':'false')}
+ draw();
+}
+function zoomMap(next){
+ mapView.zoom=clamp(next,1,3);
+ clampMapView();
+ const reset=$('zoomReset');if(reset)reset.textContent=`${mapView.zoom}×`;
+ draw();
+}
+function resetMapView(){mapView.zoom=1;mapView.panX=0;mapView.panY=0;const reset=$('zoomReset');if(reset)reset.textContent='1×';draw()}
+// The key is written from the same state the map draws, so a colour cannot drift from its meaning.
+function renderMapLegend(){
+ const el=$('legend');if(!el||!world)return;
+ const signature=mapSignature(world)+'#'+(world.realms||[]).map(r=>r.members.length).join(',');
+ if(signature===mapLegendSignature&&el.innerHTML)return;
+ mapLegendSignature=signature;
+ const sw=(style,label)=>`<span><i class="swatch" style="${style}"></i>${label}</span>`;
+ const title=label=>`<span style="font-size:.66rem;letter-spacing:.09em;text-transform:uppercase;color:#9aa58c;font-weight:800;margin-left:4px">${label}</span>`;
+ const parts=[title('Terrain'),
+  sw('background:#244f69','Deep water'),sw('background:#477e91','Shallow water'),sw('background:#b8a477','Coast'),
+  sw('background:#78965b','Grassland'),sw('background:#a1a95e','Fertile'),sw('background:#9aa86a','Steppe'),
+  sw('background:#b9b9a8','Tundra'),sw('background:#5a6f5a','Swamp'),sw('background:#426847','Forest ▲'),
+  sw('background:#7e806e','Hills'),sw('background:#d1d0c3','Mountains ▲'),sw('background:#d7e1dc','Peak'),sw('background:#58c6d6','River'),
+  title('Settlements'),
+  sw('background:#111411;border:1px solid #7c826f','Village'),sw('background:#111411;border:1px solid #7c826f','Town and city (larger marker)'),
+  sw('background:none;border:2px solid #6fa6c2','Crown capital'),sw('background:none;border:2px dashed #9b9b8f','Abandoned'),sw('background:#f3d17b','Selected'),
+  title('Roads and trade'),
+  sw('background:#8c7f66','Dirt road'),sw('background:#e6d2a6','Paved road'),sw('background:#d9b86c66','Caravan route'),sw('background:#f3d17b','Followed route'),
+  title('Crowns')];
+ const realms=world.realms||[];
+ if(realms.length)for(const r of realms)parts.push(sw(`background:${r.colour}`,`${r.name} · ${r.members.length} town${r.members.length===1?'':'s'}`));
+ else parts.push('<span>No crown holds ground yet</span>');
+ parts.push(title('State'),sw('background:#e3b155','Food shortage'),sw('background:#e2683f','Famine'),sw('background:#b48ce0','Fever'),sw('background:none;border:2px dashed #d88773','Contested'));
+ el.innerHTML=parts.join('');
+}
+function draw(){
+ const w=world,scale=MAP_SCALE;canvas.width=w.W*scale;canvas.height=w.H*scale;clampMapView();
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#101510';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.setTransform(mapView.zoom,0,0,mapView.zoom,-mapView.panX*mapView.zoom,-mapView.panY*mapView.zoom);
+ for(const t of w.tiles){
+  const x=t.x*scale,y=t.y*scale;
+  if(!MAP_LAYERS.terrain){ctx.fillStyle=['deep','shallow'].includes(t.terrain)?'#141c22':'#2b3229';ctx.fillRect(x,y,scale,scale);continue}
+  ctx.fillStyle=terrainColor(t);ctx.fillRect(x,y,scale,scale);if(['mountain','peak'].includes(t.terrain)){ctx.fillStyle='#ffffff35';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}else if(t.forest){ctx.fillStyle='#152d20';ctx.beginPath();ctx.moveTo(x+2,y+8);ctx.lineTo(x+5,y+2);ctx.lineTo(x+8,y+8);ctx.fill()}
+ }
+ // Crowns: ground held by member towns, not by distance to a capital. Tinted in the crown's own
+ // colour, with a border only where two crowns meet, so one realm's edge is not painted as a wall.
+ if(MAP_LAYERS.crowns){
+  const owners=territoryOwners(w),realms=w.realms||[];
+  for(const t of w.tiles){
+   const crown=owners[t.y*w.W+t.x];if(crown<0)continue;
+   const realm=realms[crown];if(!realm)continue;
+   ctx.fillStyle=realm.colour+'33';ctx.fillRect(t.x*scale,t.y*scale,scale,scale);
+  }
+  for(const t of w.tiles){
+   const here=owners[t.y*w.W+t.x];if(here<0)continue;
+   const realm=realms[here];if(!realm)continue;
+   ctx.fillStyle=realm.colour+'cc';
+   const right=t.x+1<w.W?owners[t.y*w.W+t.x+1]:-1,down=t.y+1<w.H?owners[(t.y+1)*w.W+t.x]:-1;
+   if(right>=0&&right!==here)ctx.fillRect(t.x*scale+scale-1,t.y*scale,1,scale);
+   if(down>=0&&down!==here)ctx.fillRect(t.x*scale,t.y*scale+scale-1,scale,1);
+  }
+  for(const realm of realms){
+   const seat=w.settlements.find(s=>s.id===realm.capitalId);if(!seat)continue;
+   const x=seat.x*scale+scale/2,y=seat.y*scale+scale/2;
+   ctx.strokeStyle=realm.colour;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.stroke();
+   ctx.fillStyle='#f2ecdc';ctx.font=`bold ${Math.round(11/mapView.zoom)}px system-ui,sans-serif`;
+   ctx.fillText(realm.name.replace(/^The /,''),x+12/mapView.zoom,y-7/mapView.zoom);
+  }
+ }
+ // Roads: surfaced ground is laid by a paved route, so the map can tell a dirt track from the stone
+ // road a century of quarrying paid for.
+ const pavedTiles=new Set();
+ for(const r of (w.routes||[]))if(r.paved)for(const i of r.path)pavedTiles.add(i);
+ for(const t of w.tiles)if(t.road){const x=t.x*scale,y=t.y*scale;ctx.fillStyle=pavedTiles.has(t.y*w.W+t.x)?'#e6d2a6':'#8c7f66';ctx.fillRect(x+4,y+4,2,2)}
  // Recent caravan routes are drawn faintly so there is something to click; the followed one is
  // drawn alone and in gold, so a single road stays legible across a busy map.
  const followed=w.followCaravan?caravanByKey(w.followCaravan):null;
@@ -94,8 +198,39 @@ function draw(){
   ctx.fillStyle=on?'#f3d17b':'#d9b86c';ctx.fillRect(m.x*scale+3,m.y*scale+3,4,4);
   if(on){ctx.font='11px system-ui,sans-serif';ctx.fillStyle='#f3d17b';ctx.fillText(`${c.aName} to ${c.bName}`,Math.min(canvas.width-140,m.x*scale+8),Math.max(12,m.y*scale-6))}
  }
- for(const s of w.settlements){const x=s.x*scale+scale/2,y=s.y*scale+scale/2;if(s.id===w.selectedId){ctx.strokeStyle='#f3d17b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9.5,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#111411';ctx.beginPath();ctx.arc(x,y,(s.id===w.selectedId?6.5:5.5)+(s.kind==='city'?2:s.kind==='town'?1:0),0,Math.PI*2);ctx.fill();ctx.strokeStyle=s.id===w.selectedId?'#f3d17b':'#7c826f';ctx.lineWidth=s.id===w.selectedId?2:1;ctx.stroke();ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#292e29';ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill()}
- const selected=w.settlements.find(s=>s.id===w.selectedId);$('seedLabel').textContent=`Seed ${w.seedText} · ${fmtDay(w.day)} · ${selected?'Selected: '+selected.name:'No settlement selected'}`;
+ for(const s of w.settlements){
+  const x=s.x*scale+scale/2,y=s.y*scale+scale/2,living=!s.abandoned&&s.people.some(p=>p.alive);
+  const radius=5+(s.kind==='town'?1:s.kind==='city'?2:0);
+  if(s.id===w.selectedId){ctx.strokeStyle='#f3d17b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,radius+3.5,0,Math.PI*2);ctx.stroke()}
+  if(!living){
+   // A town nobody lives in is drawn open, not solid: an abandoned site used to look inhabited.
+   ctx.strokeStyle='#9b9b8f';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.moveTo(x+3,y-3);ctx.lineTo(x-3,y+3);ctx.stroke();
+  }else{
+   ctx.fillStyle='#111411';ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle=s.id===w.selectedId?'#f3d17b':'#7c826f';ctx.lineWidth=s.id===w.selectedId?2:1;ctx.stroke();
+   ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#292e29';ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fill();
+  }
+  if(MAP_LAYERS.pressure&&living){
+   const famine=(s.famineDays||0)>0,shortage=!famine&&s.foodShortageDays>0;
+   if(famine||shortage){ctx.fillStyle=famine?'#e2683f':'#e3b155';ctx.beginPath();ctx.arc(x+radius+3,y-radius-1,2.6,0,Math.PI*2);ctx.fill()}
+   if((s.epidemicDays||0)>0){ctx.strokeStyle='#b48ce0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.stroke()}
+   const rival=(s.contestedBy||[])[0];
+   if(rival&&rival.colour){ctx.strokeStyle=rival.colour;ctx.lineWidth=1.5;ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(x,y,radius+5,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+  }
+ }
+ // Names: towns and cities at any zoom, hamlets once the map is magnified enough to hold them.
+ ctx.font=`${Math.round(10/mapView.zoom)}px system-ui,sans-serif`;
+ for(const s of w.settlements){
+  if(s.kind==='hamlet'&&mapView.zoom<2)continue;
+  if((s.abandoned||!s.people.some(p=>p.alive))&&mapView.zoom<2)continue;
+  ctx.fillStyle=s.id===w.selectedId?'#f3d17b':'#d8ddcd';
+  ctx.fillText(s.name,s.x*scale+scale/2+7/mapView.zoom,s.y*scale+scale/2-7/mapView.zoom);
+ }
+ ctx.setTransform(1,0,0,1,0,0);
+ renderMapLegend();
+ const selected=w.settlements.find(s=>s.id===w.selectedId);
+ $('seedLabel').textContent=`Seed ${w.seedText} · ${fmtDay(w.day)} · ${selected?'Selected: '+selected.name:'No settlement selected'} · ${mapView.zoom}×`;
 }
 function stats(){
  const ss=world.settlements,alive=ss.flatMap(s=>s.people.filter(p=>p.alive)),people=alive.length,male=alive.filter(p=>p.gender==='man').length,female=alive.filter(p=>p.gender==='woman').length,children=alive.filter(p=>p.age<raceProfile(p.race).workStart).length,elderly=alive.filter(p=>p.age>raceProfile(p.race).workEnd).length,food=ss.reduce((a,s)=>a+s.food,0),produce=ss.reduce((a,s)=>a+(s.produce||0),0),wood=ss.reduce((a,s)=>a+s.wood,0),short=ss.filter(s=>s.foodShortageDays>0).length,deaths=ss.reduce((a,s)=>a+s.starvationDeaths+s.naturalDeaths,0),births=ss.reduce((a,s)=>a+s.births,0),spoiled=ss.reduce((a,s)=>a+s.foodSpoiled,0),overflowWaste=ss.reduce((a,s)=>a+s.foodWasted,0),manufactured=ss.reduce((a,s)=>a+(s.planks||0)+(s.charcoal||0)+(s.cutStone||0)+(s.metalBars||0)+(s.tools||0)+(s.furniture||0),0),shipments=ss.reduce((a,s)=>a+(s.tradeInBy?.food||0),0),allTraded=ss.reduce((a,s)=>a+s.tradeIn,0),cities=ss.filter(s=>s.kind==='city').length,towns=ss.filter(s=>s.kind==='town').length,famines=world.famines||0,famineDeaths=world.famineDeaths||0,granaries=ss.reduce((a,s)=>a+(s.businesses||[]).filter(b=>b.kind==='granary').length,0),grainMedian=(()=>{const v=ss.filter(s=>s.people.some(p=>p.alive)).map(s=>(s.market&&s.market.food)||1).sort((a,b)=>a-b);return v.length?v[Math.floor(v.length/2)]:1})();
@@ -314,11 +449,40 @@ document.querySelectorAll('[data-speed]').forEach(b=>b.addEventListener('click',
  clockLabel();
 }));
 document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;renderLog()}));
+// Map layers and zoom. These are view state only: nothing here touches the world.
+document.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>setMapLayer(b.dataset.layer)));
+$('zoomIn').addEventListener('click',()=>zoomMap(mapView.zoom+1));
+$('zoomOut').addEventListener('click',()=>zoomMap(mapView.zoom-1));
+$('zoomReset').addEventListener('click',resetMapView);
 $('tradeFilter').addEventListener('change',renderTradeLedger);$('tradeSettlementFilter').addEventListener('change',renderTradeLedger);
 // A settlement marker is a handful of pixels, so the click is matched to the nearest site rather
 // than the exact tile under the pointer. Caravans are hit by their mid-route marker.
+// Screen pixels to map tiles: the canvas is stretched by CSS, magnified by the zoom and shifted by
+// the pan, so a click has to be unwound through all three or it lands on the wrong tile.
+function mapPoint(e){
+ const r=canvas.getBoundingClientRect();
+ const px=(e.clientX-r.left)/Math.max(1,r.width)*canvas.width,py=(e.clientY-r.top)/Math.max(1,r.height)*canvas.height;
+ return {x:(px/mapView.zoom+mapView.panX)/MAP_SCALE,y:(py/mapView.zoom+mapView.panY)/MAP_SCALE};
+}
+let mapDrag=null,mapDragged=false;
+canvas.addEventListener('pointerdown',e=>{
+ if(mapView.zoom<=1)return;
+ mapDrag={x:e.clientX,y:e.clientY,panX:mapView.panX,panY:mapView.panY,moved:0};
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!mapDrag)return;
+ const r=canvas.getBoundingClientRect(),scaleX=canvas.width/Math.max(1,r.width),scaleY=canvas.height/Math.max(1,r.height);
+ const dx=(e.clientX-mapDrag.x)*scaleX,dy=(e.clientY-mapDrag.y)*scaleY;
+ mapDrag.moved=Math.max(mapDrag.moved,Math.hypot(dx,dy));
+ mapView.panX=mapDrag.panX-dx/mapView.zoom;mapView.panY=mapDrag.panY-dy/mapView.zoom;
+ clampMapView();draw();
+});
+canvas.addEventListener('pointerup',()=>{if(mapDrag&&mapDrag.moved>4)mapDragged=true;mapDrag=null});
+canvas.addEventListener('pointercancel',()=>{mapDrag=null});
 canvas.addEventListener('click',e=>{
- const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*world.W,y=(e.clientY-r.top)/r.height*world.H;
+ // Dragging moves the map; it must not also select whatever the finger happened to be over.
+ if(mapDragged){mapDragged=false;return}
+ const {x,y}=mapPoint(e);
  const near=world.settlements.map(s=>({s,d:Math.hypot(s.x+.5-x,s.y+.5-y)})).filter(v=>v.d<=2.2).sort((a,b)=>a.d-b.d)[0];
  if(near){followCaravan(null);selectSettlement(near.s.id);return}
  const car=caravanRoutes(24).map(c=>{const m=world.tiles[c.path[Math.floor(c.path.length/2)]];return {c,d:Math.hypot(m.x+.5-x,m.y+.5-y)}}).filter(v=>v.d<=1.6).sort((a,b)=>a.d-b.d)[0];

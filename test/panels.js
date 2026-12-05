@@ -80,6 +80,53 @@ assert(registerHtml.includes('Register of ' + town.name), 'the register does not
 assert(/Year \d+/.test(registerHtml), 'the register does not date its entries');
 console.log(`register: ${reg.births.length} births, ${reg.deaths.length} deaths in ${town.name}, ${w.settlements.reduce((a, s) => a + (s.deathRegister || []).length, 0)} deaths region-wide`);
 
+// The map: territory follows member towns, layers and zoom are view state, and the key explains
+// what is actually drawn.
+const owners = sim.debug.territoryOwners(w);
+assert.equal(owners.length, w.tiles.length, 'the territory map is not one entry per tile');
+const crownOf = new Map((w.realms || []).map((r, i) => [r.id, i]));
+let claimed = 0;
+for (let i = 0; i < owners.length; i++) {
+  if (owners[i] < 0) continue;
+  claimed++;
+  const t = w.tiles[i];
+  assert(t.terrain !== 'deep' && t.terrain !== 'shallow', `water at ${t.x},${t.y} is claimed by a crown`);
+  const near = w.settlements.some(s => crownOf.get(s.realmId) === owners[i] && !s.abandoned && Math.hypot(s.x - t.x, s.y - t.y) <= 5.01);
+  assert(near, `tile ${t.x},${t.y} is claimed by a crown with no town within reach`);
+}
+assert(claimed > 0, 'no ground is claimed by any crown');
+for (const s of w.settlements) {
+  if (s.abandoned || !s.people.some(p => p.alive) || !crownOf.has(s.realmId)) continue;
+  assert.equal(owners[s.y * w.W + s.x], crownOf.get(s.realmId), `${s.name} does not stand on its own crown's ground`);
+}
+assert.equal(sim.debug.MAP_LAYERS.terrain, true, 'terrain is off by default');
+assert.equal(sim.debug.MAP_LAYERS.crowns, true, 'crowns are off by default');
+assert.equal(sim.debug.MAP_LAYERS.resources, false, 'resources are on by default');
+assert.equal(sim.debug.MAP_LAYERS.pressure, false, 'pressure is on by default');
+const dayBeforeLayers = w.day;
+sim.debug.setMapLayer('pressure');
+assert.equal(sim.debug.MAP_LAYERS.pressure, true, 'the pressure layer did not turn on');
+assert.equal(el('layer-pressure').getAttribute('aria-pressed'), 'true', 'the pressure button does not show that it is on');
+sim.debug.setMapLayer('terrain');
+assert.equal(sim.debug.MAP_LAYERS.terrain, false, 'the terrain layer did not turn off');
+assert.equal(w.day, dayBeforeLayers, 'changing a map layer advanced the world');
+sim.debug.setMapLayer('terrain');
+sim.debug.setMapLayer('pressure');
+sim.debug.zoomMap(2);
+assert.equal(sim.debug.mapView.zoom, 2, 'zoom did not reach 2×');
+sim.debug.zoomMap(9);
+assert.equal(sim.debug.mapView.zoom, 3, 'zoom went past 3×');
+sim.debug.resetMapView();
+assert.equal(sim.debug.mapView.zoom, 1, 'reset did not return to 1×');
+assert.equal(sim.debug.mapView.panX, 0, 'reset left the map panned');
+console.log(`map: ${claimed} claimed tiles, ${(w.realms || []).length} crowns, layers and zoom respond`);
+const legendHtml = el('legend').innerHTML;
+for (const label of ['Steppe', 'Tundra', 'Swamp', 'Peak', 'Dirt road', 'Paved road', 'Abandoned', 'Crown capital']) {
+  assert(legendHtml.includes(label), `the map key does not explain ${label}`);
+}
+for (const r of w.realms || []) assert(legendHtml.includes(r.name), `the key does not name the crown ${r.name}`);
+console.log('map key: terrains, markers, roads and every crown listed');
+
 // Tab choice survives the repaint the clock causes every twelve ticks.
 sim.debug.showInspectTab('chronicle');
 assert(shown('inspect-chronicle') && !shown('inspect-overview'), 'the chronicle tab did not open');
