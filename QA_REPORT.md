@@ -229,17 +229,428 @@ Presentation only: `src/sim.js` was not touched, so the five-seed table of 13.18
 - `node build.js` twice identical (`8b22acd8…`); `node --check` clean; `node test/sim.js` passes all five seeds in two batches (3 + 2); `node test/famine.js` passes; `node test/panels.js` passes.
 - Not verified: the layout at widths between 560 and 850 pixels, and on a real phone rather than an emulated viewport. The screenshots taken at 1440 and 390 were reviewed and are in `artifacts/`.
 
-## Foundation 13.21 — the tool collapse, root-caused
-**Finding.** The 13.20 harvest change was not the cause. Tools can only be made where a smithy stands, a smithy costs `{stone:60, metalBars:2}`, and stone comes only from `min(miners*.025, stoneTiles*.1)` — a settlement with no stone tile nearby earns none. `test/tools-diag.js` (a throwaway runner, deleted after the investigation) advanced one seed ten years at a time and printed the iron chain per town. On GREENVALE-3 the pre-retune file (`77650a3`) shows Bunhole banking 60 stone and building the seed's second smithy, ending at 83 tools with no mine and no ore; the retuned century shows the same town topping out at 31 stone and never building one. Smithy count 2 → 1, tools 139 → 30, and the other six towns sat on ore stockpiles (Elenlor: 109 ore, 34 miners, no smithy, no tools) that were never worked. The harvest retune only reshuffled which town won the stone lottery.
+## Foundation 13.21 — the shipping line sat on the farming sweep's own trigger
+- **Symptom.** After 13.20 the iron trade fell on two seeds: world tool stock GREENVALE-3 139.30 → 29.80 and IRONMOOR-9 153.72 → 20.66, smithies 2 → 1 and 3 → 2. Neither seed lost a town and neither recorded a famine. The other three seeds kept their smithies.
+- **What the tallies show** (per-settlement counts over 36,500 days on the 13.20 build). GREENVALE-3's Thoktusk had no metal on 27,755 of 33,640 smithy-days and no haft timber on 4,170; Bunhole (139 residents, workshop, kiln, no mine) never raised a smithy at all and imported 12 ore in a century. IRONMOOR-9's Stonehollow (390 residents, 112 craftspeople, mine, kiln, smelter, smithy) had no charcoal on 21,640 of 21,640 smelter-days, and its kiln had no timber above the household reserve on 34,505 of 36,490; Reed Gate imported 15 ore and never raised a smithy. The binding inputs are fuel, hafts and the anvil itself — not ore in the ground, labour, or smithy output.
+- **Where it comes from.** `sendSurplusFood` ships everything above `pop × 120`, and the daily farming sweep calls a town hungry below `pop × 120`. The granary ships down onto the sweep's own trigger, so a settlement that supplies its neighbours is left on the line as far as the neighbours' capacity and the sender's traders allow. After the retune — a regional harvest about 4% leaner on average — seven of GREENVALE-3's eight towns end the century at 117–120 units of grain a head, on the trigger, and the eighth at 153, where the pre-retune build ended four of eight at 178–322 and the rest at 118–120. A town that has just handed its margin away has nothing left to fund a forge or keep a smith's ore arriving.
+- **Fix.** `if(s.food>pop*140)sendSurplusFood(s,s.food-pop*140)` — a town ships only above seventy days' cover. One line in `src/sim.js`.
+- **Measured mechanism, stated honestly.** The sweep is not what stops: it fires more often in the fixed world (895 reassignments on GREENVALE-3 against 637 in 13.20, food-pressure moves 434 against 262). What changes is what the towns have to work with. Bunhole raises a smithy and keeps it for 14,875 of the century's days, makes 318 tools and imports 120 ore where 13.20 gave it 12; IRONMOOR-9 raises a third smithy. The grain a settlement keeps is the margin that lets it hold an anvil, and the recovery runs through population, migration and the barter network rather than through fewer farmers. This is a balance repair, and it is recorded as one.
+- **Five seeds at year 100, re-measured** (population, tools, smithies, famines / famine deaths, roads, paved, living towns): ETERNAL-001 879, 234.31, 4, 0/0, 339, 19/21, 7 · ASHEN-42 1,392, 162.40, 2, 0/0, 471, 27/28, 8 · STORMHOLD-7 981, 273.64, 5, 3/0, 540, 28/28, 8 · GREENVALE-3 727, 96.23, 2, 0/0, 281, 19/28, 8 · IRONMOOR-9 957, 150.61, 3, 0/0, 363, 26/28, 8. Grain overflowed 4,190,737 / 7,422,907 / 6,228,194 / 6,259,268 / 1,766,115. The two collapsed seeds recover 3.2× and 7.3× (29.80 → 96.23 and 20.66 → 150.61) and both regain the smithy they had lost.
+- **Costs, stated plainly.** ASHEN-42's tools fall 271.13 → 162.40 and STORMHOLD-7's 341.44 → 273.64: a town that keeps seventy days of grain sells less of its surplus into the iron trade, so two seeds that were already well supplied keep fewer tools in store. STORMHOLD-7 still declares three famines but now buries nobody (was 7 famines / 11 dead), because the grain it used to ship away is what the hungry week eats. ETERNAL-001 keeps 7 living towns, as in 13.20.
+- **Alternatives measured and rejected.** (1) Lowering the sweep's own threshold to `pop × 90`: GREENVALE-3 175 tools, but IRONMOOR-9 fell to 508 residents with two towns abandoned and a famine — forty-five days' cover is too thin to farm from. (2) Shipping above `pop × 150`: GREENVALE-3 121 and IRONMOOR-9 116 tools, but each of the two seeds abandoned a settlement. 140 is where every town stands on all five seeds.
+- **Two further faults found while tracing, fixed and measured, not shipped.** (a) The barter valued an exchange at unit price (`valA/valB` against a .55–1.82 window) and converted shortages through the same prices: a town holding 135 charcoal could not buy the 7 tools it lacked, the loads came out at a fraction of the shortfall, and charcoal- or timber-for-tools could never clear however fair the swap. Corrected (a shortage caps the load directly; loads are balanced by value), trade went 132 → 894 deals a century and GREENVALE-3 to 76.67 tools, but ASHEN-42 fell 271 → 134 and IRONMOOR-9 to 15.84 — more of the world moved than the fault cured, so it is recorded rather than committed. (b) A workshop took all timber above the household reserve before the kiln, so an iron town's smelter stood cold on every working day; feeding the kiln first lifted IRONMOOR-9 to 113.04 but left GREENVALE-3 at 19.50, which needs imported fuel rather than its own. Both are real defects and are written up for the next pass over the chain.
+- `node build.js`; `node --check` on the built script clean; `node test/sim.js` passes all five seeds in batches (2 + 2, then 1); `node test/famine.js` passes (1 famine, 3 dead of hunger, 100 residents before and 94 after); `node test/panels.js` passes.
+- Not verified: the page in a browser. Nothing in `src/ui.js` changed; the figures the panels read (tools, granaries, famines, trade) come from the simulation and were measured headlessly.
 
-**Rejected experiments** (all measured over five seeds):
-- Smithy `{stone:25, metalBars:2}`: tools 30 → 58 and 21 → 129, but stone also pays for paved roads, so paving rose and **STORMHOLD-7 lost every famine** (7/11 → 0/0). Reverted.
-- Tools added to the barter `defs` (`base:6, need:p*.12, reserve:p*.06`, later `base:5`): nearly inert — settlements needing tools have `traders === 0` and are excluded from `active`. At base 6 GREENVALE-3 fell to 20 tools (forges sold their racks); at base 5 to 53 while IRONMOOR-9 stayed at 21. Removed.
+## Foundation 13.22 — the reserve has one name, and the shipping line is derived from it
+- **The fault, stated as a class.** 13.20's collapse was two independent expressions, twelve lines apart, that happened to be the same number: `sendSurplusFood` shipped everything above `pop × 120` and the daily farming sweep called a town hungry below `pop × 120`. Neither expression knew about the other. Auditing the file for the same shape found five more: the barter's grain urgency compared a stock of 60 *units* a head against a curve the rest of the world states in days; voluntary migration computed `food / (pop × 0.19)` and called it "days" (10.5× a real day); treeless dispersal required `food / (pop × 0.19) > 30`, i.e. 2.9 real days; and the timber emergency's `storeSecure` tested `pop × 120` again. Every one of them is a second, unnamed notion of the grain reserve.
+- **The change.** One table in `src/sim.js`, `GRAIN`, with every threshold in days of cover at two units a head a day, plus `grainCover(s,pop)` and `grainUnits(s,days,pop)`. `GRAIN.keep` (the shipping line) is **derived**: `GRAIN.keep = GRAIN.hungry + 10`; `GRAIN.sendReserve = GRAIN.hungry - 10`. Two load-time guards throw if `keep` is ever at or below `hungry`, or if `sendReserve` is not below it, so the collision fails loudly at page load rather than silently at year 60.
+- **Where the table is read.** `sendSurplusFood` (candidate filter, need), `requestEmergencyFood` (gate, donor filter, fill target, donor reserve, shipment size), the farming sweep, the shipping line, `foodSurplusDays`, `foodPressureDays`, the industrial staffing gate, the timber emergency's `storeSecure`, the reserve log, `scarcity()` for grain, voluntary migration (source days, target days, floor, score) and treeless dispersal. Both UI readouts (`src/ui.js`) now call `grainCover` instead of dividing by two by hand.
 
-**Shipped.** `smithRate = blacksmith ? .003 + craft*.005 : (workshopActive ? .0004 + craft*.0008 : 0)` and the gate `canForge = blacksmith || workshopActive` on `toolMetal` (the gate sits on `toolMetal`, not only on the rate — the first attempt was dead code and all five seeds passed unchanged, which is how that was caught). A workshop without a forge now holds its rack at about replacement rate; a forge still builds one up.
+| Threshold | Days | Replaced |
+|---|---|---|
+| `hungry` | 60 | `pop × 120` (sweep, `storeSecure`) |
+| `keep` (derived) | 70 | `pop × 140` (shipping line) |
+| `sendReserve` (derived) | 50 | `pop × 100` (donor floor) |
+| `pressure` | 45 | `pop × 90` |
+| `comfortable` | 90 | `pop × 180` |
+| `working` | 22.5 | `pop × 45` |
+| `share` | 3 | `pop × 6` (donor must hold something) |
+| `priceZero` | 30 | `(60 - unitsPerHead) / 60` |
+| `emergencyShipment` | 15 | `pop × 30` |
+| `dispersal` | 3 | `pop × 0.19` arithmetic meaning 2.9 |
+| `migrationFloor` | 3 | `Math.max(8, …)` in the same arithmetic |
+| `scoreWeight` | 3.7 | `× .35` on the same arithmetic, re-expressed in days |
 
-**New five-seed table** (year 100): ETERNAL-001 roads 280, paved 16/21, smithies 3, tools 255.26, pop 933, living 8, granaries 6, famines 5/29 · ASHEN-42 507, 27/28, 2, 246.99, 1,478, 8, 10, 0/0 · STORMHOLD-7 519, 28/28, 5, 342.51, 1,062, 8, 8, 8/22 · GREENVALE-3 389, 21/28, 2, 181.51, 823, 8, 6, 0/0 · IRONMOOR-9 398, 18/21, 3, 155.53, 881, 7, 8, 0/0. Grain overflowed: 2,557,605 / 5,752,503 / 7,532,066 / 4,775,413 / 1,938,123. Wars 3/2/0/0/3, battles 16/16/0/0/16, war deaths 39/25/0/0/34, contested 1/4/2/2/4.
-- GREENVALE-3 tools 30 → 182 and IRONMOOR-9 21 → 156; smithies 1 → 2 and 2 → 3.
-- Famine is no longer a single-seed phenomenon: ETERNAL-001 joins STORMHOLD-7 (5 famines/29 dead and 8/22).
-- Populations move everywhere (ASHEN-42 +234, IRONMOOR-9 −1 town) because a tool rack changes how hard the seams are worked and the century amplifies it. This is a different world, not a patched one.
-- `test/sim.js` golden table updated; all five seeds pass, as do `node test/famine.js` and `node test/panels.js`; `node build.js` idempotent.
+- **Behaviour is unchanged, and that is the measurement.** All five seeds pass against the recorded 13.21 table with no golden update: ETERNAL-001 879 pop / 234 tools / 4 smithies · ASHEN-42 1,392 / 162 / 2 · STORMHOLD-7 981 / 274 / 5 (3 famines, 0 dead) · GREENVALE-3 727 / 96 / 2 · IRONMOOR-9 957 / 151 / 3, with roads, paved, granaries, realms, wars and battles all identical. A structural refactor that leaves a chaotic simulation bit-identical is the strongest evidence available here that only vocabulary moved.
+- **Two expressions genuinely changed meaning**, because matching the old numbers would have preserved a wrong unit: grain's urgency premium now decays over thirty days of cover instead of thirty days of stock (same curve, correct unit), and migration/dispersal test real days — 3, where the `pop × 0.19` arithmetic meant 2.9 and 2.9. Neither moved a seed.
+- **What this does not fix.** The barter's unit-price valuation and the workshop-before-kiln timber order (both recorded after 13.21) are still in place. They are the next pass; this one removes the class of fault that produced the collapse.
+- `node build.js` twice identical (`45d97da9…`); `node --check` on the built script clean; `node test/sim.js` passes all five seeds in batches (2 + 2, then 1, unchanged table); `node test/famine.js` passes (1 famine, 3 of hunger, 0 outright, 100 residents before and 94 after); `node test/panels.js` passes (all six views render, five tabs fill, chronicle 12 entries).
+- Not verified: the page in a browser. Both cover readouts changed implementation (`s.food / max(1, pop*2)` → `grainCover(s, pop)`), which is arithmetically the same expression, and `test/panels.js` renders the settlement card and the record views with the simulation running; the visual result was not looked at.
+
+## Foundation 13.23 — the barter charged the price twice (fixed, measured, held back)
+- **The fault.** In the pair evaluation `deficitB` is already counted in units of `giveA` (b's shortfall of charcoal, say) and `deficitA` in units of `giveB` (a's shortfall of tools), but the loads were converted again: `qtyA = min(surplusA, capA, deficitB*valB/valA)` and `qtyB = min(surplusB, capB, deficitA*valA/valB, qtyA*valA/valB)`. Only the last term is the legitimate value balance. When tools were dear the second term shrank a seven-tool payment to a fraction, `qtyB` floored to zero and `if(qtyA<1||qtyB<1)continue;` discarded the deal — so charcoal could never clear for tools. The `.55–1.82` window did not catch it, because it compared two *unit prices*, not the values the two sides would exchange.
+- **The correction** (twelve lines, `src/sim.js`, pair evaluation):
+```js
+const maxA=Math.min(surplusA,capA,deficitB),maxB=Math.min(surplusB,capB,deficitA);
+if(maxA<1||maxB<1)continue;
+let qtyA=Math.min(maxA,maxB*valB/valA);
+const qtyB=Math.min(maxB,qtyA*valA/valB);
+qtyA=Math.min(qtyA,qtyB*valB/valA);
+if(qtyA<1||qtyB<1)continue;
+const balance=(qtyA*valA)/Math.max(.01,qtyB*valB);
+if(balance<.55||balance>1.82)continue;
+```
+- **Measured**, one century, five seeds, identical harness, deals / barter units / tools at year 100 (charcoal and tools are units moved in deals):
+  - ETERNAL-001 · 653 / 3,611 / 234.31 → 621 / 2,536 / **167.44**; charcoal 782 → 286, tools 125 → 113, smithies 4 → 4, population 879 → 880.
+  - ASHEN-42 · 249 / 1,435 / 162.40 → 487 / 2,818 / **166.31**; charcoal 263 → 989, tools traded 115 → 274, smithies **2 → 3**, population 1,392 → 1,413.
+  - STORMHOLD-7 · 756 / 3,642 / 273.64 → 911 / 3,897 / **261.38**; charcoal 802 → 1,458, tools traded 194 → 328, famines **3 burying 0 → 5 burying 27**, population 981 → 977.
+  - GREENVALE-3 · 190 / 1,679 / 96.23 → 418 / 2,750 / **42.17**; charcoal 230 → 1,025, tools traded 90 → 332, smithies **2 → 1**, population 727 → 598.
+  - IRONMOOR-9 · 989 / 6,677 / 150.61 → 723 / 4,380 / **37.30**; charcoal 945 → 694, tools traded 225 → 52, smithies **3 → 2**, population 957 → 1,016.
+- **The fault's own example is cured.** ASHEN-42's Iridor: 32 residents, 160 charcoal, 0 tools, no smithy → 104 residents, 520 charcoal, 62.4 tools and a smithy. Braknak and Flintdelve, both holding 40+ charcoal and no smithy, also come away with tool stock.
+- **Verdict: more of the world moves than the fault it cures.** Deals 2,837 → 3,160 (+11%) and barter volume rises on four seeds, but world tools 917.19 → 674.60 (−26%). The loss concentrates exactly where 13.21 had just won: GREENVALE-3 −56% and a smithy, IRONMOOR-9 −75% and a smithy, and STORMHOLD-7's harmless famines become fatal. Mechanism, as far as the numbers show: a town that can afford tools buys them and wears them out, while the kiln/smelter side above the smith still cannot make more than it did, so honest pricing redistributes a fixed stock into more hands and the stock falls.
+- **Held back, not committed to the page.** `src/sim.js` and `index.html` are reverted and rebuilt to `45d97da9…`, byte-identical to 13.22, so the five-seed table, `test/famine.js` and `test/panels.js` stay green. The correction is recorded here for the pass that fixes the chain above the smith (the barter and the kiln/smelter ordering recorded after 13.21 belong together).
+- **Measurement honesty.** The engine is chaotic: one more or one fewer deal reshuffles every later random draw, so before/after compares two worlds rather than isolating one term. The direction of the headline numbers is what can be read from it, not a causal decomposition. Trade was measured with a throwaway probe that added two cumulative counters to a copy of the built page (`deals`, `units`), since the world keeps only the last month's totals.
+- Not verified: nothing beyond the headless simulation. The page is byte-identical to the state measured in 13.22; it was not viewed in a browser.
+
+## Foundation 13.24 — both recorded faults shipped together, and the measured bill
+- **What changed.** (a) The barter pair evaluation no longer charges the price twice: `maxA=min(surplusA,capA,deficitB)`, `maxB=min(surplusB,capB,deficitA)`, then the loads are sized by value (`qtyA`, `qtyB`), re-balanced, and the `.55–1.82` window is tested on the value actually exchanged instead of on the ratio of two unit prices. (b) The kiln is fed before the workshop in the daily production block; both still leave `timberReserve=max(25,pop*.5)` untouched and the reserve is not shared or duplicated.
+- **Why they ship together.** 13.23 held the barter correction back on the argument that honest pricing redistributed a fixed tool stock without adding to it, and that the chain above the smith needed fixing first. The two were therefore applied together and re-measured on all five seeds.
+- **Measured**, one century, identical harness; deals and barter units from a probe that adds two cumulative counters to a copy of the built page, tools/population/smithies/famines from the shipped page itself:
+
+| Seed | Deals | Units | Tools | Smithies | Famines / dead | Population |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 653 → 316 | 3,611 → 1,815 | 234.31 → 221.24 | 4 → 3 | 0/0 → 1/8 | 879 → 910 |
+| ASHEN-42 | 249 → 385 | 1,435 → 1,967 | 162.40 → 129.99 | 2 → 3 | 0/0 → 0/0 | 1,392 → 1,433 |
+| STORMHOLD-7 | 756 → 876 | 3,642 → 3,891 | 273.64 → 192.52 | 5 → 5 | 3/0 → 3/25 | 981 → 966 |
+| GREENVALE-3 | 190 → 386 | 1,679 → 2,581 | 96.23 → 27.40 | 2 → 1 | 0/0 → 0/0 | 727 → 641 |
+| IRONMOOR-9 | 989 → 563 | 6,677 → 4,020 | 150.61 → 61.72 | 3 → 3 | 0/0 → 0/0 | 957 → 947 |
+| **World** | **2,837 → 2,526** | **17,044 → 14,274** | **917.19 → 632.86** | **16 → 15** | **3/0 → 4/33** | **4,936 → 4,897** |
+
+- **The premise that justified pairing them does not hold.** The kiln ordering was expected to give the honest barter more tools to distribute. It does not: world tools fall 31% where the barter alone cost 26%, so the ordering took a further fifth of the stock. Charcoal never became the constraint the ordering was meant to lift; hafts did. The kiln draws `(craftspeople + 0.65×loggers) × 0.045` lengths a day against the workshop's `craftspeople × 0.035`, so feeding it first takes *more* of the timber above the reserve, and the smithy — which runs third in the day under either order — is the loser. GREENVALE-3 at 42 tools under the barter alone falls to 27 with the ordering; IRONMOOR-9 at 37 under the barter alone and 113 under the ordering alone lands at 62 with both. The two fixes compete for the same timber rather than reinforcing each other.
+- **What did improve.** Deals rise on three seeds (ASHEN-42 +55%, STORMHOLD-7 +16%, GREENVALE-3 +103%) and ASHEN-42 gains a back third smithy. The barter's own example stays cured: ASHEN-42's Iridor ends with iron and a smithy. ETERNAL-001, which had no famine at all in 13.22, now declares one that buries 8, and STORMHOLD-7's three harmless famines become three that bury 25.
+- **Lead for the next pass, measured on two seeds and not shipped.** The kiln's charcoal appetite is uncapped — it burns timber to make fuel with no reference to what the settlement can burn or sell, which is the same shape as the grain shipping line. Capping it at a month of its own furnace and hearth demand (`smelter + smithy bloomery + household fuel`) raised IRONMOOR-9 from 61.72 to 99.57 tools and 563 → 1,149 deals, moved GREENVALE-3 from 27.40 to 20.11 tools and 386 → 915 deals, and barter units to 4,960 and 7,442. It helps the iron seed and not the farming one, so it needs the five-seed pass before it can be judged; the code was removed and is not on the page.
+- **Verification.** `node build.js` twice identical at `0ab2d49407a476ea4a4127e4dae0c3e5`; built script passes `node --check`; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN` table (2 + 3 seed batches); `node test/famine.js` passes (1 famine declared, 3 dead of hunger, 0 of outright starvation, 100 residents before and 94 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle 10 entries).
+- **Measurement honesty.** Same caveat as 13.23: the engine is chaotic, so one extra deal reshuffles every later draw and before/after compares two worlds, not one term. The direction and size of the tool loss is consistent across all five seeds and across both passes, which is what the verdict rests on. The probe counters (`w.barterDeals`, `w.barterUnits`) were inserted into a copy of the built page and deleted; the shipped `index.html` contains no instrumentation.
+- Not verified: the page in a browser. No interface code changed, and the rendered page was not looked at.
+
+## Foundation 13.25 — ordering withdrawn, kiln capped, and the two questions answered separately
+
+- **What changed.** (a) The 13.24 timber order is reverted: the workshop takes the timber above `timberReserve` first and the kiln second, as before 13.24. (b) The barter correction from 13.23 stays. (c) The kiln's output is capped at a month of the charcoal the settlement can burn:
+```js
+const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;
+const charcoalBurn=(facilityCount(s,'smelter')>0?craft*.009*.8:0)+(facilityCount(s,'blacksmith')>0?(.003+craft*.005)*.5:0)+pop*.006;
+const charcoalRoom=Math.max(0,charcoalBurn*30-(s.charcoal||0));
+const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045,charcoalRoom/.8):0;
+```
+- **Measured** on all five seeds, one century, identical harness. Deals and barter units from a probe that adds `w.barterDeals` / `w.barterUnits` at the deal site; charcoal and tools moved from the cumulative `tradeOutBy` totals the page already keeps. Stripping the two injected counters from the probed page reproduces the shipped `index.html` exactly (`c40327de6cc5f13971fe9e229ee41a28`), so the arithmetic measured is the arithmetic shipped. One code comment was reworded after the run; a comment does not reach the simulation.
+
+| Seed | Deals (A → B) | Units (A → B) | Tools (A → B) | Smithies | Famines / dead | Population |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 621 → 707 | 2,536 → 3,116 | 167.44 → 205.42 | 4 → 4 | 0/0 → 0/0 | 880 → 942 |
+| ASHEN-42 | 487 → 1,216 | 2,818 → 6,383 | 166.31 → 144.50 | 3 → 2 | 0/0 → 0/0 | 1,413 → 1,417 |
+| STORMHOLD-7 | 911 → 994 | 3,897 → 4,912 | 261.38 → 244.47 | 5 → 4 | 5/27 → 4/21 | 977 → 972 |
+| GREENVALE-3 | 418 → 790 | 2,750 → 4,202 | 42.17 → 13.38 | 1 → 1 | 0/0 → 0/0 | 598 → 614 |
+| IRONMOOR-9 | 723 → 1,031 | 4,380 → 6,520 | 37.30 → 152.54 | 2 → 3 | 0/0 → 0/0 | 1,016 → 940 |
+| **World** | **3,160 → 4,738** | **16,381 → 25,133** | **674.60 → 760.32** | **15 → 14** | **5/27 → 4/21** | **4,884 → 4,885** |
+
+A is barter only with the 13.22 timber order; B is A plus the cap. The 13.22 baseline for the same columns: 2,837 deals, 17,044 units, 917.19 tools, 16 smithies, 3 famines / 0 dead, 4,936 people.
+- **Dropping the ordering returns 42 tools and six lives.** 13.24's table showed 632.86 tools and 33 famine deaths with the ordering in, and attributed most of that to the ordering. With the ordering removed the world lands at 674.60 tools and 27 deaths, so the ordering cost 41.74 tools (about 5% of the 917.19 it started from) and a net six deaths — the eight in ETERNAL-001's famine, less two more in STORMHOLD-7 (25 → 27). The rest of 13.24's loss is the barter: barter alone gives 674.60 tools and 27 deaths, with STORMHOLD-7 at five famines where 13.22 had three that buried nobody. 13.24's sentence "the ordering took a further fifth of the stock" was wrong and this measurement replaces it.
+- **The cap returns 85.72 tools, 35% of the 242.59 the barter cost.** 674.60 → 760.32, with famines 5/27 → 4/21 and world population essentially unchanged (4,884 → 4,885). It repairs the seed it was written for: IRONMOOR-9 37.30 → 152.54 tools, above its 13.22 value and with its third smithy rebuilt; ETERNAL-001 +38 tools and +62 people. It hurts three: ASHEN-42 −22 tools and a smithy, STORMHOLD-7 −17 and a smithy, GREENVALE-3 42.17 → 13.38.
+- **Why the cap is uneven: it defines "use" as local burn and ignores sale.** World charcoal stock falls 1,493 → 54, and the timber moves into planks and hafts — world tool production over the century is nearly flat (10,031 → 9,882) but redistributed: IRONMOOR-9 +433 made, ETERNAL-001 +82, ASHEN-42 −386, GREENVALE-3 −234, STORMHOLD-7 −43. GREENVALE-3 is the counter-example that matters: under the barter alone it had no charcoal stock at year 100 because it sold all of it (1,025 units of gross charcoal outflow) and it bought 332 tools with the proceeds. Capping the kiln at what its hearths and furnaces burn removes precisely that export, and its tool purchases fall to 22 with stock at 13.38. Its charcoal outflow stays near 1,054 only because it re-exports what it imports.
+- **Verdict.** The cap is a real cure for the iron town and a real cost to the charcoal-selling town, and it is not the general tool restoration the earlier two-seed lead suggested (that lead had IRONMOOR-9 at 99.57 and GREENVALE-3 at 20.11; the five-seed result is 152.54 and 13.38, so the direction held and the size did not). Nothing about it is hidden here: the net is +86 tools and six fewer famine deaths against the barter-only world, with one fewer smithy than the barter alone had.
+- **Lead, not tried.** Cap at local burn *plus what the settlement's traders can actually clear* — or cap the pile rather than the output — so a town that lives by selling fuel keeps producing for sale. GREENVALE-3's collapse is the measurement that says the local-burn definition is too narrow.
+- **Verification.** `node build.js` twice identical at `c40327de6cc5f13971fe9e229ee41a28`; built script passes `node --check`; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN` table; `node test/famine.js` passes (1 famine declared, 3 dead of hunger, 0 of outright starvation, 100 residents before and 94 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle 11 entries). The probe files lived in `/tmp/probe` and are not in the repository; the shipped `index.html` contains no instrumentation.
+- **Measurement honesty.** The engine is chaotic: one extra deal reshuffles every later draw, so A → B compares two worlds rather than isolating the cap's term. The probe counters are cumulative over the century and count only the barter loop, not the grain shipments.
+- Not verified: the page in a browser. No interface code changed and the rendered page was not looked at.
+
+## Foundation 13.26 — the kiln cap counts what traders can clear as well as what is burned
+
+- **What changed** (one term, `src/sim.js`, daily production block): the 13.25 store target was a month of local burn only; it is now a month of local burn plus the charcoal a settlement can actually clear:
+```js
+const charcoalBurn=(facilityCount(s,'smelter')>0?craft*.009*.8:0)+(facilityCount(s,'blacksmith')>0?(.003+craft*.005)*.5:0)+pop*.006;
+const charcoalPartners=w.settlements.filter(o=>o!==s&&!o.abandoned&&o.people.some(p=>p.alive)&&Math.hypot(o.x-s.x,o.y-s.y)<=34);
+const charcoalWanted=charcoalPartners.reduce((a,o)=>a+Math.max(0,o.population*.4-(Number(o.charcoal)||0)),0);
+const charcoalHaulage=Math.max(0,s.traders)*10*charcoalPartners.length*2;
+const charcoalRoom=Math.max(0,charcoalBurn*30+Math.min(charcoalWanted,charcoalHaulage)-(s.charcoal||0));
+const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045,charcoalRoom/.8):0;
+```
+  The demand term is the neighbours' unmet charcoal need at the barter table's own rate (`pop × 0.4` minus stock), restricted to the 34-map-tile caravan reach the barter uses. The haulage term is the per-deal carry the barter already grants (`traders × 10`) across those partners for two passes, since the barter reviews every 15 days. `Math.min` of the two means a neighbour's want that no trader can carry does not raise the pile, and a trader who could carry what nobody wants does not either.
+- **Measured**, one century, all five seeds, same harness. Deals and barter units from the probe counters; charcoal made and the days the room term was the binding minimum from two more counters added to the same copy (`w.charcoalMade`, `w.kilnCapDays`):
+
+| Seed | Deals (B → C) | Units (B → C) | Tools (B → C) | Smithies | Famines / dead | Population |
+|---|---|---|---|---|---|---|
+| ETERNAL-001 | 707 → 659 | 3,116 → 2,801 | 205.42 → 163.28 | 4 → 4 | 0/0 → 0/0 | 942 → 887 |
+| ASHEN-42 | 1,216 → 394 | 6,383 → 2,276 | 144.50 → 100.28 | 2 → 2 | 0/0 → 0/0 | 1,417 → 1,461 |
+| STORMHOLD-7 | 994 → 899 | 4,912 → 4,391 | 244.47 → 269.16 | 4 → 5 | 4/21 → 6/24 | 972 → 936 |
+| GREENVALE-3 | 790 → 594 | 4,202 → 3,420 | 13.38 → 60.47 | 1 → 2 | 0/0 → 0/0 | 614 → 642 |
+| IRONMOOR-9 | 1,031 → 1,021 | 6,520 → 6,170 | 152.54 → 164.38 | 3 → 3 | 0/0 → 0/0 | 940 → 940 |
+| **World** | **4,738 → 4,467** | **25,133 → 19,058** | **760.32 → 757.56** | **14 → 16** | **4/21 → 6/24** | **4,885 → 4,866** |
+
+B is the 13.25 local-burn cap; C is this pass. 13.22 baseline: 2,837 deals, 17,044 units, 917.19 tools, 16 smithies, 3/0 famines, 4,936 people.
+- **GREENVALE-3 is repaired as far as the cap can repair it.** Tools 13.38 → 60.47, a second smithy standing again, population 614 → 642. Its cumulative charcoal outflow rises 1,054 → 1,147 units and the tools it buys through the barter rise 22 → 184. It is still short of its 13.22 96.23, and above the 42.17 it had under the barter alone.
+- **The world total does not move.** 760.32 → 757.56, a net −2.8 across five centuries, built from ETERNAL-001 −42.14 and ASHEN-42 −44.22 against GREENVALE-3 +47.09, STORMHOLD-7 +24.69 and IRONMOOR-9 +11.84. Smithies return to the 13.22 count of 16. Deals fall 4,738 → 4,467 (−5.7%) and barter units 25,133 → 19,058 (−24%), with ASHEN-42 the largest single fall (1,216 → 394).
+- **Famines get slightly worse.** 4/21 → 6/24, all of it STORMHOLD-7 (4/21 → 6/24). Population 4,885 → 4,866.
+- **Mechanism.** The export term raises the store target wherever a neighbour lacks charcoal, so it loosens the cap for every town with thirsty partners, not just for the exporter. `w.kilnCapDays` shows the room term is still the binding minimum on 19,054 / 20,692 / 47,636 / 24,292 / 24,304 settlement-days per seed, but on a higher allowance; charcoal made across the five seeds is 206,951 units. The extra fuel comes out of the timber above the reserve, so the workshops and smithies in ETERNAL-001 and ASHEN-42 lose hafts. This is the same shared-timber competition recorded in 13.24, seen one level out: the cap has stopped over-producing for nobody, and now bids for a market that exists but competes with the bench.
+- **Verdict, stated plainly.** The requested change works for the seed that motivated it and is neutral for the world: it moves tools from the two richest seeds to the three poorer ones and adds two smithies, at the cost of 271 deals, 6,075 barter units, two famines and 19 people. It is not a way to get more tools; it is a fairer way to hold the same stock.
+- **Verification.** `node build.js` twice identical at `74b0649de782d2efe21ccfec409e85f3`; built script passes `node --check`; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine declared, 3 dead of hunger, 0 of outright starvation, 100 before / 94 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle). The three probe counters added to a copy of the built page are absent from the shipped `index.html`, which is byte-identical to the probed copy once they are removed.
+- **Measurement honesty.** Same caveat as 13.25: the engine is chaotic, so B → C compares two worlds, not one term. The neighbours' want term is computed from live settlement stocks each day, so the allowance shrinks as partners buy, which is the intended "actually clear" behaviour but means the cap is not a fixed constant.
+- Not verified: the page in a browser. No interface code changed and the rendered page was not looked at.
+
+## Foundation 13.27 — demand-driven production, throttled by the hands at the bench
+
+- **What changed** (`src/sim.js`, the production block of `simulateDay`). The six flat per-craft rates are gone; a settlement now keeps an order book:
+```js
+const furnitureTarget=facilityCount(s,'furniture')>0?householdFurnitureNeed(s,houseCount0):0;
+const toolPoolGap=Math.max(0,Math.min(toolNeed-(s.tools||0),Math.max(6,pop*.6)-(s.tools||0)));
+const toolsTarget=facilityCount(s,'blacksmith')>0?toolWearRate+toolPoolGap/120:0;
+const barsTarget=facilityCount(s,'blacksmith')>0?toolsTarget/3:0;
+const orderLines=[
+ {key:'planks',rate:.050,…}, {key:'furniture',rate:.040,…}, {key:'charcoal',rate:.0445,…},
+ {key:'metalBars',rate:.040,…}, {key:'cutStone',rate:.045,…}, {key:'tools',rate:.030,…}];
+```
+  Demand for each line is its customers' use (furniture wear, tool wear plus the town's own stated tool need of 0.25 a resident, the joiner's boards, the forge's bars, the smelter's fuel, a small building order, and a neighbour's unmet need limited to what the town's traders can haul). Hands are assigned by water-filling — a line asking for less than an even share is served in full, the rest divide what remains — and each line then makes `min(hands × rate, inputs, target)`. The book is recorded per settlement as `s.workshopOrders`, and the monthly labour rotation hires a craftsperson while `vacancies ≥ 1`, to `max(2, floor(pop × 0.16))` instead of `0.12`.
+- **The demand inputs had to be fixed first, or nothing below is measurable.** A house's furniture was written off at a flat 12 units a year — a full house every ten months — so no town could ever furnish itself and every town's household furniture sat near zero. It is now 25% a year of what is actually held, plus a slow fill (`FURNITURE_WEAR`, `householdFurnitureNeed`), read by both the workshop and the household market so the two cannot disagree.
+- **Measured**, one century, five seeds, same harness:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 163.28 → 166.54 | 4 → 3 | 887 → 883 | 0/0 → 1/9 |
+| ASHEN-42 | 100.28 → 252.24 | 2 → 2 | 1,461 → 1,169 | 0/0 → 0/0 |
+| STORMHOLD-7 | 269.16 → 198.24 | 5 → 4 | 936 → 885 | 6/24 → 5/24 |
+| GREENVALE-3 | 60.47 → 20.97 | 2 → 1 | 642 → 918 | 0/0 → 1/13 |
+| IRONMOOR-9 | 164.38 → 153.99 | 3 → 2 | 940 → 1,052 | 0/0 → 0/0 |
+| **World** | **757.56 → 791.97** | **16 → 12** | **4,866 → 4,907** | **6/24 → 7/46** |
+
+  Economy counters from a second probe on the same build: craftspeople 770, open posts 1,015, planks 5,732, charcoal 4,058, metal bars 1,086, household furniture 6,214, banked timber 9,456, tools made 8,783 against 7,991 worn. The same counters on the tree before this pass: planks 26, charcoal 2,552, timber 23,996, tools 967.10, population 4,987, famines 5/30.
+- **Mechanism.** Demand now sizes the bench and the bench sizes the job. A town's furniture stock, not a constant, decides how many joiners it wants; the joiners' board order decides how many sawyers; the forge's bar order decides how much the smelter runs and how much fuel the kiln burns. When the order book is larger than the crew the difference is kept as vacancies, and the rotation hires against it — 770 bench posts and 1,015 unfilled at year 100.
+- **Verdict, stated plainly.** The request is met: production follows use, producers throttle it, and the unfilled order is employment. The world moved more than the workshop did. Tools +34 (all of it ASHEN-42 +152, against losses of 71, 39 and 10 elsewhere), population +41, intermediate stocks up by orders of magnitude and banked timber down by 14,540 because the workshops convert it. Famine deaths 24 → 46 on one more famine, and the new dead are in the two seeds that had none; smithies 16 → 12 with the construction gate untouched. ASHEN-42 loses 292 residents with no famine, which is fewer births.
+- **Not fixed.** GREENVALE-3 ends with 21 tools and 918 people, its largest population of any build so far and its smallest tool stock; the cause (one smithy, no mine nearby, and no surplus anywhere to buy from) is the same ore-access fault recorded in 13.26, not something the order book can repair. The famine thread is untouched and is now the larger fault.
+- **Verification.** `node build.js` twice identical at `bd9535ca8fe23100ac062fb9823bf5e1`; the built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine declared, 3 dead of hunger, 0 of outright starvation, 109 before / 95 after); `node test/panels.js` passes (six views, five settlement tabs, chronicle). A day-by-day probe confirmed no settlement's planks store went negative over 800 days after the furniture cap was corrected.
+- **Measurement honesty.** The engine is chaotic, so this compares two worlds, not one term: the order book, the furniture wear rate, the higher artisan ceiling and the tool target all moved at once. Two of the ten parallel probe processes were killed before writing and were re-run alone; their numbers are from the re-run. Not verified: the page in a browser. No interface code changed and the rendered page was not looked at.
+
+## Foundation 13.28 — the trader floor: the fault behind both 13.27 regressions
+
+**Symptom.** 13.27 doubled world famine deaths (24 → 46) and took GREENVALE-3 from 60.47 tools to 20.97.
+
+**Diagnosis.** Both are the loss of the barter network, and the cause is the labour rotation, not the order book.
+
+- Barter (`w.day % 15 === 0`) builds `active` from settlements with `s.traders > 0`; `requestEmergencyFood` likewise only asks donors with `s.traders > 0`.
+- In the 13.27 build, a probe of GREENVALE-3 at year 100 found **0 traders in all eight towns**. Barter volume for the seed: 31 tools, **0 charcoal**. A trade probe of the older 13.24 tree on the same seed found Bunhole 3 traders, Erilor 1, and 742 charcoal / 79 tools moved; 13.26's own record for the seed is 184 tools bought and 1,147 charcoal sold.
+- The rotation's second chain is `miner → craftsperson (craftPosts) → logger → trader → stonework`. `craftPosts` was added by 13.27 in place of the old `craftspeople < floor(pop × 0.12)` test, and the trader branch sits after the logger branch. A town whose woodland cannot sustain another cutter (`sustainableLoggers`) never reaches it, and the food-pressure reassignment lists traders second, with no `keepTrader` guard, so a hungry month converts them.
+
+**Repair.**
+
+```js
+const keepTrader=facilityCount(s,'market')>0&&(s.traders||0)<=1;
+// ...food-pressure candidate excludes the last trader...
+const roleNeeded=(s.timberCrisisDays||0)>0 && … ? 'logger' :
+  facilityCount(s,'market')>0&&s.traders<Math.max(1,Math.floor(pop*.03)) ? 'trader' :
+  … oreSite … ? 'miner' : craftPosts ? 'craftsperson' : null;
+```
+
+**Measured**, one century, five seeds, same harness:
+
+| Seed | Tools | Smithies | Population | Famines / dead | Roads |
+|---|---|---|---|---|---|
+| ETERNAL-001 | 166.54 → 223.86 | 3 → 4 | 883 → 914 | 1/9 → 0/0 | 360 → 403 |
+| ASHEN-42 | 252.24 → 323.15 | 2 → 3 | 1,169 → 1,300 | 0/0 → 0/0 | 554 → 470 |
+| STORMHOLD-7 | 198.24 → 220.15 | 4 → 4 | 885 → 888 | 5/24 → 5/35 | 613 → 576 |
+| GREENVALE-3 | 20.97 → 139.95 | 1 → 2 | 918 → 873 | 1/13 → 0/0 | 290 → 457 |
+| IRONMOOR-9 | 153.99 → 170.10 | 2 → 2 | 1,052 → 919 | 0/0 → 0/0 | 354 → 413 |
+| **World** | **791.97 → 1,077.21** | **12 → 15** | **4,907 → 4,894** | **7/46 → 5/35** | — |
+
+- **Verdict.** Both 13.27 regressions are cured by one labour rule and the demand-driven order book is untouched. GREENVALE-3 gains 119 tools and a second smithy; the two famines 13.27 introduced are gone. Population is flat (4,907 → 4,894), so this is not a growth side-effect.
+- **Still bad.** STORMHOLD-7's own famine toll rises 24 → 35. The trace shows all five of its famines begin in year 62, in five towns simultaneously (Hawstone 21 dead, Summerstone 11, Netherhollow 3, Zagmarr 0, Rosehole 0), with 60–151 days of grain cover going in. Weather is one regional draw (`w.seasonQuality = .60 + rand × .72`), so a single poor season empties the whole realm at once; towns keep a season, not a year. That is the famine thread's first target, not a workshop fault.
+- **Test change.** `test/famine.js` now holds every settlement at zero grain for the forced-famine window (and takes the tested town's market away). With traders restored, a single town held at zero grain buys its way out and never reaches the famine path, so the old scenario tested the barter network rather than the famine. It passes: 2 dead of hunger, 4 of outright starvation, 102 before / 97 after.
+- **Verification.** `node build.js` twice identical at `0f3dcb60cc6b27eda19beca71ca88cc7`; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified: the page in a browser.
+
+## Foundation 13.29 — measured and not shipped: gating births does not cure the famine
+
+**Question.** Stop towns growing on grain they hold for a fortnight, on the theory that the five year-62 STORMHOLD-7 famines come from a region that outgrew its granaries before one poor season.
+
+**What the rule was.** `s.food >= pop * 20` — twenty units a head, ten days of cover at `GRAIN.perHeadPerDay = 2`, not the twenty days the shorthand suggests.
+
+**Configurations measured** (one century, all five seeds, repository harness; world totals):
+
+| Configuration | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| 13.28 shipped — births at 10 days, keep 70 | 1,077.21 | 15 | 4,894 | 5/35 |
+| births at 45 days (`GRAIN.pressure`) | 983.90 | 15 | 4,475 | 6/51 |
+| births at 60 days (`GRAIN.hungry`) | 889.99 | 15 | 3,937 | 8/41 |
+| births at 70 days (the shipping line) | 699.45 | 13 | 3,091 | 7/16 |
+| births at 90 days (`GRAIN.comfortable`) | 535.00 | 12 | 2,316 | 4/15 |
+| new housing gated at 90 days, births unchanged | 1,077.21 | 15 | 4,894 | 5/35 |
+| keep 105 days + births at 90 days | 504.72 | 12 | 2,516 | 8/29 |
+| keep 105 days alone, births unchanged | 1,033.39 | 16 | 4,633 | 17/86 |
+
+**Per seed, the two configurations that decide it.** Births at 45 days, against the 13.28 row:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 187.87 | 4 → 4 | 914 → 768 | 0/0 → 0/0 |
+| ASHEN-42 | 323.15 → 276.50 | 3 → 3 | 1,300 → 1,171 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 204.67 | 4 → 4 | 888 → 838 | 5/35 → 4/35 |
+| GREENVALE-3 | 139.95 → 136.49 | 2 → 2 | 873 → 765 | 0/0 → **2/16** |
+| IRONMOOR-9 | 170.10 → 178.37 | 2 → 2 | 919 → 933 | 0/0 → 0/0 |
+
+Keep at 105 days with births unchanged:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 207.52 | 4 → 4 | 914 → 841 | 0/0 → 2/29 |
+| ASHEN-42 | 323.15 → 265.00 | 3 → 3 | 1,300 → 1,138 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 236.20 | 4 → 4 | 888 → 956 | 5/35 → 6/25 |
+| GREENVALE-3 | 139.95 → 142.71 | 2 → 2 | 873 → 885 | 0/0 → **7/30** |
+| IRONMOOR-9 | 170.10 → 181.96 | 2 → 3 | 919 → 813 | 0/0 → 2/2 |
+
+**Mechanism.**
+
+- A town's fields are set from its farmers (`s.fields` follows `s.farmers`), so a birth gate that removes hands removes grain with them. At 45 and 60 days the world loses 9% and 20% of its people and famine deaths rise 35 → 51 and 35 → 41. GREENVALE-3, famine-free in 13.28, gains 16 and then 24 dead.
+- Deaths fall only where the gate halves the world: 16 dead at 70 days on 3,091 people, 15 at 90 days on 2,316. This is a capped symptom — fewer people, fewer deaths — and tools fall with the population (1,077 → 699 → 535).
+- A 90-day snapshot gate is false for most of the year because grain cover peaks at harvest and falls to the next one: ASHEN-42 loses 613 residents with no famine at all.
+- Gating new housing on a season's cover is inert. All five seeds returned identical to 13.28 in every column, so the condition never held up a build; it was removed rather than shipped as a no-op.
+- The shipping line is load-bearing relief, not the fault. `GRAIN.keep` at 70 days sits below a granary's own capacity of 105 (`max(180, pop × 210)` units), which looks like the theft that empties five towns at once, but raising keep to 105 stops the automatic surplus transfer that feeds a failed town: famines 5 → 17, deaths 35 → 86, with population down only 5% (4,894 → 4,633).
+
+**Verdict.** The hypothesis is wrong and nothing is shipped. The year-62 famine is a real regional failure — one `w.seasonQuality` draw, five towns at once — but population growth is not its lever; the world keeps a season because that is what lets it move grain to a neighbour whose harvest failed. Next targets, not tried: a town-level buffer that survives a bad season without starving neighbours (granaries raising the keep line with their own capacity), and relief that can draw a donor below the shipping line once a neighbour is already in shortage. The famine mortality rule is a symptom cap and is left alone.
+
+**Verification.** `src/sim.js` is restored to the committed 13.28 tree and `index.html` rebuilt byte-identical to the committed build (`0f3dcb60cc6b27eda19beca71ca88cc7`), which is the build on which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Seven full centuries on five seeds, one configuration per row; the engine is chaotic, so each row is a different world rather than one isolated term. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.30 — the granary buffer has nothing to buffer
+
+**Tested** the lead 13.29 left, in two forms, one century on all five seeds each. Each granary raised a town's keep line by thirty days (to 130 with two). Form A also dropped every town's floor to the hunger line while any settlement within forty tiles was under it, so the region's buffer was shared. Form B left the shipping line at seventy days and buffered only good years.
+
+| Configuration | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| 13.28 shipped | 1,077.21 | 15 | 4,894 | 5/35 |
+| A — buffer shared down to the hunger line | 1,076.59 | 15 | 4,822 | **13/50** |
+| B — buffer with relief line untouched | 1,077.21 | 15 | 4,894 | 5/35 |
+
+**Mechanism.**
+
+- A made the famine worse: 13 famines and 50 dead against 5/35, ETERNAL-001 0 → 5 famines and 19 dead, STORMHOLD-7 5 → 8. Donors shipped down to sixty days instead of seventy and went short themselves.
+- B changed nothing at all: every seed identical to 13.28 to the last decimal. `GRAIN.keep` is not a storage cap. `sendSurplusFood` is called daily with the surplus and finds no candidate unless a neighbour is under the hunger line, so in a good year the grain stays in the loft and towns already bank up to `foodCap` (225 days a head). The keep line only sets how much a town will give away, and the only settlements asking are the ones under the hunger line — exactly where the buffer is suspended. The buffer can only be spent where it would not have existed.
+
+**Verdict.** The gate (fewer than 5 famines and fewer than 35 dead, without a smaller world) is not met in either form; nothing is shipped and the engine is restored to 13.28 (`0f3dcb60…`). Storage is not the missing piece: a town already holds 225 days and a granary adds 125 days a head. The open problem is moving grain to a town that failed after its neighbours failed too — timing and relief, not granaries.
+
+**Verification.** `src/sim.js` and `index.html` are the committed 13.28 build, byte-identical at `0f3dcb60cc6b27eda19beca71ca88cc7`, which `node test/sim.js`, `node test/famine.js` and `node test/panels.js` passed. Two full centuries on five seeds. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.31 — a second kitchen with its own year
+
+**What changed** (`src/sim.js`, the season draw and the daily production block). The wild-food, fishing and herd terms were vestigial — about 0.6% of a town's daily need between them — so a poor regional grain harvest left nothing else on the table. They are now one second kitchen, sized from the near terrain, the shore, fishing hands and the grazing within five tiles (pastoral towns 40% more), capped by `GRAIN.secondary = 0.25`:
+
+```js
+w.secondaryQuality=.60+randAt(w.seed,season,71,97)*.72;
+s.currentSecondaryQuality=clamp(w.secondaryQuality*(.88+randAt(w.seed,s.x,s.y,season+140)*.24),.45,1.35);
+const secondaryShare=Math.min(1,((gardenTiles+shoreTiles*2+grazingTiles)*.06+fisherHands*.04)*(s.specialisation==='pastoral'?1.4:1));
+const secondaryFood=pop*GRAIN.perHeadPerDay*GRAIN.secondary*secondaryShare*(s.currentSecondaryQuality||1);
+```
+
+It is drawn from different coordinates of the same seed and different local offsets than `seasonQuality`, deliberately: a poor grain season must not take the gardens, the shore and the herds with it. It is eaten fresh and never stored, so it does not touch the granary, the market or `foodCap`; it takes a share of each day's need off the grain store instead.
+
+**Measured**, one century, five seeds, same harness:
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 223.86 → 208.41 | 4 → 4 | 914 → 845 | 0/0 → 0/0 |
+| ASHEN-42 | 323.15 → 290.44 | 3 → 3 | 1,300 → 1,197 | 0/0 → 0/0 |
+| STORMHOLD-7 | 220.15 → 217.19 | 4 → 4 | 888 → 1,060 | **5/35 → 0/0** |
+| GREENVALE-3 | 139.95 → 120.36 | 2 → 2 | 873 → 812 | 0/0 → 0/0 |
+| IRONMOOR-9 | 170.10 → 205.80 | 2 → 3 | 919 → 1,100 | 0/0 → 0/0 |
+| **World** | **1,077.21 → 1,042.20** | **15 → 16** | **4,894 → 5,014** | **5/35 → 0/0** |
+
+- **The gate is met.** Fewer famines (5 → 0) and fewer dead (35 → 0) with a larger world (4,894 → 5,014) and one more smithy. It costs 35 tools, 3.3%: ASHEN-42 −33 and GREENVALE-3 −20 against IRONMOOR-9 +36. Three seeds lose people (ETERNAL-001 −69, ASHEN-42 −103, GREENVALE-3 −61) and two gain heavily (STORMHOLD-7 +172, IRONMOOR-9 +181).
+- **Mechanism.** The share is produced daily, so a failing store drains 22–25% more slowly and the weekly famine toll, which scales with the day's deficit, fires on a smaller shortage. The famine path is still exercised: `test/famine.js` holds the region at zero grain and still records 1 famine, 3 of hunger, 6 of outright starvation (105 before, 97 after).
+- **Honest reading.** Zero famines in five centuries means the mechanic no longer fires in these seeds — a design smell as much as a success. `GRAIN.secondary` is the dial; a lower value should restore occasional famine, unmeasured. Wasted grain rose (2,118,984 / 3,016,694 / 3,949,777 / 6,329,790 / 1,361,023 against 621,456 / 1,943,756 / 2,106,299 / 3,091,927 / 982,648) because the second kitchen's surplus meets the same storage cap. This is food production, not a new commodity: no meat, fish or potato store exists to trade, spoil or price.
+- **Verification.** `node build.js` twice identical at `68acad601120126f9ac8dcbf443c091f`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.32 — `GRAIN.secondary` tuned to 0.07 so bad years survive
+
+**What changed.** One number: `GRAIN.secondary` from 0.25 to 0.07. The 13.31 value removed every famine from all five seeds; the dial was walked down a point at a time, one full century on five seeds each.
+
+| `GRAIN.secondary` | Famines / dead | Population | Tools |
+|---|---|---|---|
+| 0 — grain only (13.28) | 5/35 | 4,894 | 1,077.21 |
+| 0.04 | 3/17 | 4,762 | 1,047.29 |
+| 0.06 | 2/10 | 4,826 | 1,088.44 |
+| **0.07 — shipped** | **2/10** | **4,920** | **1,065.68** |
+| 0.08 | 0/0 | 4,819 | 1,061.37 |
+| 0.15 | 0/0 | 4,673 | 1,011.36 |
+| 0.25 — 13.31 | 0/0 | 5,014 | 1,042.20 |
+
+**Per seed, 13.31 → 13.32:**
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 208.41 → 231.66 | 4 → 4 | 845 → 952 | 0/0 → 0/0 |
+| ASHEN-42 | 290.44 → 281.31 | 3 → 3 | 1,197 → 1,159 | 0/0 → 0/0 |
+| STORMHOLD-7 | 217.19 → 227.45 | 4 → 4 | 1,060 → 963 | **0/0 → 2/10** |
+| GREENVALE-3 | 120.36 → 142.63 | 2 → 2 | 812 → 797 | 0/0 → 0/0 |
+| IRONMOOR-9 | 205.80 → 182.63 | 3 → 2 | 1,100 → 1,049 | 0/0 → 0/0 |
+| **World** | **1,042.20 → 1,065.68** | **16 → 15** | **5,014 → 4,920** | **0/0 → 2/10** |
+
+- **The three conditions are met only at 0.07.** Two famines survive (STORMHOLD-7), ten dead against thirty-five, and 4,920 people against 13.28's 4,894. 0.08 clears the famines; 0.06 keeps them but ends at 4,826, 1.4% under; 0.04 at 4,762 with three famines.
+- **The dial is steep and population is not monotone in it** (0.15 gives 4,673, 0.25 gives 5,014), because the century's trajectory decides more than the food share does. That is why the value is taken from the measured table rather than interpolated to a target.
+- **Trade against the two references.** Against grain only: famines 5 → 2, deaths 35 → 10, population +26, tools −11.53, smithies 15. Against 13.31: population −94, famines 0 → 2, deaths 0 → 10, tools +23.48, smithies 16 → 15. The tuned world keeps nearly all of 13.31's tool gain and gets its bad years back.
+- **Where it bites.** All ten deaths are STORMHOLD-7's. GREENVALE-3 ends with six living settlements instead of eight and 797 people, its smallest count in the recent builds — the one seed that lost settlements in this pass.
+- **Honest reading.** The surviving famines are the point: the second kitchen is a buffer, not a shield. No setting measured produces more famines than grain alone, which is the right shape for an added food source. The 13.31 section's dial value is superseded; its measurement stands as the row this compares against.
+- **Verification.** `node build.js` twice identical at `359f4bd514f9f3fe142f27ccda43d078`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 105 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser. No interface code changed.
+
+## Foundation 13.33 — storable second harvest, local bad years, town-by-town weather
+
+**What changed.** Three linked systems, then a tuning pass.
+
+1. **Food is a commodity.** `s.produce` is a new store holding roots, meat, fish and herds. Harvested once a year with its own quality draw, eaten before grain, spoiled at `GRAIN.produceSpoil = .55` a year against grain's .90, capped at `GRAIN.produceDays = 60` days of need, with a barter line (`need p×30`, `reserve p×10`, base 1.2) so a region can move its second harvest to a failed town.
+2. **Both harvests fail locally.** `s.harvestRust` (10% of town-years, ×0.30) and `s.secondaryBlight` (14%, ×0.30) are per-settlement draws; a famine's history entry records both harvest percentages.
+3. **Weather varies town by town.** Grain quality is 65% regional, 35% local, so a bad year can fall on two towns and leave the next standing.
+
+The hunger rules (births, farming sweep, labour rotation, migration, famine) read `foodCover` — grain plus second store. Shipping, emergency relief and grain price urgency stay on `grainCover`.
+
+**Bug found by probe and fixed.** The first draft used `seasonDay === 60`, but `seasonDay` is `w.day % 90`, so every town harvested four second crops a year; the tuning measured on that draft was four times the intended crop. Fixed to `w.day % 365 === 60`; all numbers below are post-fix.
+
+**Tuned**, each row a century on five seeds:
+
+| Config (crop / store / rust rate @ yield) | Famines / dead | Population | Tools |
+|---|---|---|---|
+| 0.12 / 45d / 10% @0.30 | 2/85 | 4,827 | 1,118.85 |
+| 0.14 / 45d / 8% @0.35 | 0/0 | 4,960 | 1,018.79 |
+| 0.13 / 45d / 9% @0.32 | 0/0 | 4,847 | 1,050.73 |
+| **0.12 / 60d / 10% @0.30 — shipped** | **4/24** | **4,619** | **993.23** |
+| 0.14 / 60d / 10% @0.30 | 2/84 | 4,772 | 1,120.80 |
+| 0.14 / 90d / 10% @0.30 | 1/98 | 4,834 | 1,091.00 |
+| 0.13 / 60d / 9% @0.31 | 0/0 | 5,126 | 1,097.43 |
+
+**Per seed, 13.32 → 13.33:**
+
+| Seed | Tools | Smithies | Population | Famines / dead |
+|---|---|---|---|---|
+| ETERNAL-001 | 231.66 → 195.12 | 4 → 4 | 952 → 805 | 0/0 → 0/0 |
+| ASHEN-42 | 281.31 → 270.91 | 3 → 3 | 1,159 → 1,092 | 0/0 → 2/7 |
+| STORMHOLD-7 | 227.45 → 247.54 | 4 → 4 | 963 → 1,026 | 2/10 → 0/0 |
+| GREENVALE-3 | 142.63 → 102.48 | 2 → 2 | 797 → 753 | 0/0 → 0/0 |
+| IRONMOOR-9 | 182.63 → 177.18 | 2 → 2 | 1,049 → 943 | 0/0 → 2/17 |
+| **World** | **1,065.68 → 993.23** | **15 → 15** | **4,920 → 4,619** | **2/10 → 4/24** |
+
+- **Two aims met, one missed.** Famines survive (4, on two seeds) and deaths are well under 35 (24). Population is 4,619, **275 short of 4,894**; tools give up 72 against 13.32.
+- **Knife edge.** 0.13 crop with 9% rust: no famine, 5,126 people. 0.12 with 10%: four famines, 4,619. One point either way flips the outcome, so the shipped row is measured, not interpolated.
+- **The remaining fault is ASHEN-42's long famine:** 84–98 dead whenever rust reaches its large town, at 45, 60 and 90 days of store alike. Buffers do not shorten it; that is relief/evacuation timing, not the crop dial, and is the next target.
+- **UI.** Settlement overview separates grain and second store; economy tab shows days of roots/meat/fish and both years' quality (blight and rust called out); world panel shows the second store separately and inside food stores.
+- **Verification.** `node build.js` twice identical at `5c6677223b6b8de5b3f696eb61ebf44f`; built script compiles; `node test/sim.js` passes all five seeds against the re-recorded `GOLDEN`; `node test/famine.js` passes (1 famine, 2 of hunger, 7 of outright starvation, 106 before and 97 after); `node test/panels.js` passes. Not verified: the page in a browser.
+
+## Foundation 13.34 — famine declared by the harvest, then messenger, trade, emigration, endurance
+
+**The rule.** Famine is decided once a year on the day the crop is in. `s.famineOutlook` = (grain + second store + what the fields and gardens can still grow this year) ÷ a year of need. Below 1 → famine. A hungry week alone declares nothing; a town with an empty granary and sound land is hungry, not in famine.
+
+**What a declaration does**, in order:
+
+1. `messengerRelief` — nearest settlement within `GRAIN.messengerRange` (40) with grain above `GRAIN.comfortable` and a trader. Ships real grain up to the year's shortfall, capped by the donor's reserve and the target's granary room. The famine town pays in tools, then planks; a town with nothing is still fed, and the history says which.
+2. `famineEmigration` — if nothing was sold, working-age residents with `health >= GRAIN.emigrateHealth` (55) leave, strongest first, up to a third of the town, to the nearest town with food and housing room.
+3. The rest stay: daily hunger drain, and the weekly toll takes the **lowest health first regardless of age** (previously children and elders only). Deaths during a declared famine are attributed to `famineDeaths` as well as `starvationDeaths`, so the town's record adds up.
+
+New constants: `GRAIN.harvestCycle = 90`, `messengerRange = 40`, `emigrateHealth = 55`.
+
+**Measured**, a century on five seeds, 13.33 → 13.34:
+
+| Seed | Tools | Population | Famines / dead |
+|---|---|---|---|
+| ETERNAL-001 | 195.12 → 197.69 | 805 → 816 | 0/0 → 24/0 |
+| ASHEN-42 | 270.91 → 329.68 | 1,092 → 1,290 | 2/7 → 55/0 |
+| STORMHOLD-7 | 247.54 → 239.03 | 1,026 → 948 | 0/0 → 38/0 |
+| GREENVALE-3 | 102.48 → 144.43 | 753 → 912 | 0/0 → 33/0 |
+| IRONMOOR-9 | 177.18 → 261.24 | 943 → 1,081 | 2/17 → 32/0 |
+| **World** | **993.23 → 1,172.07** | **4,619 → 5,047** | **4/24 → 182/0** |
+
+- All three aims met: famines declared (182; one per town every ~22 years), 0 dead (< 35), world 5,047 (≥ 4,894). Tools +179, smithies 15 → 17.
+- **0 famine deaths is a result, not an omission:** every declaration found grain within forty tiles and bought it. The death and emigration paths are covered by the forced test instead.
+- **An earlier cut of this rule used a quarterly cover threshold.** It declared 196–342 famines per seed and produced permanent famine labels, because a 90-day threshold at every harvest fires when a town is merely lean. The annual outlook replaced it before recording; that cut is not in the shipped build.
+
+**Tests changed.** `test/famine.js` no longer expects a famine from ten hungry days. It holds the region without stores, leaves one hand in five on the land (too few to grow a year's food), gives one neighbour grain but no traders, and advances past a harvest day. It asserts: a famine is declared, `famineStartedDay % 365 === 60`, deaths carry the famine cause, the town is not emptied, residents emigrate to the neighbour with grain, and the famine ends cleanly when relief arrives. Observed: 1 declaration, 37 days, 21 of hunger + 7 of starvation, 106 → 57, 21 emigrants.
+
+**Verification.** Build reproducible at `4855197a63d2e689476ce27b62be0eb0`; `node test/sim.js` five seeds against re-recorded `GOLDEN`; `node test/famine.js` and `node test/panels.js` pass. Not verified in a browser.
+
+## Foundation 13.35 — a workshop with no forge keeps a rack
+**Finding (on the merged tree, 13.34).** `toolsTarget` and the order book's tools line were both gated on `facilityCount(s,'blacksmith')>0`, so a town with `craft` but no `blacksmith` had a target of zero, an inactive line, and no way to make a tool. Smithies cost `{stone:60, metalBars:2}` and stone is only produced by `min(miners*.025, stoneTiles*.1)`, so a site without a stone seam inside its neighbourhood can never earn the masonry. A throwaway diagnostic (advance one seed ten years at a time, print each town's industry, stone, ore, bars and tools) showed GREENVALE-3 at year 100 with **five of eight towns at zero tools**, including Aermar (pop 122, 2 craftspeople, 6 bars) and Urgruk (pop 98, 7 bars), while the world's 144 tools sat in the two forges.
+**Change (two lines in the order book).** `const smithy=facilityCount(s,'blacksmith')>0;`, `toolsTarget = smithy ? toolWearRate+toolPoolGap/120 : (workshopActive ? toolWearRate : 0)`, and the tools line `active: smithy||workshopActive`. Without a forge a workshop's standing order is exactly the wear its own hands cause; with one it is wear plus the pool gap, and the smelter chain is still built backwards from the forge only.
+**Rejected on the earlier line** (recorded there, re-checked here): a smithy at 25 stone fixed the same collapse (30 → 58, 21 → 129) but freed stone for roads and abolished STORMHOLD-7's famine declarations entirely; adding tools to the barter `defs` was inert because the towns that need hammers kept no traders.
+**New five-seed table** (year 100): ETERNAL-001 415 roads, 14/15 paved, 4 smithies, 227.77 tools, pop 883, living 6, granaries 8, famines 27/0 · ASHEN-42 485, 27/28, 3, 324.92, 1201, 8, 10, 51/1 · STORMHOLD-7 625, 28/28, 4, 276.31, 1059, 8, 9, 44/0 · GREENVALE-3 526, 28/28, 2, 209.09, 891, 8, 8, 31/0 · IRONMOOR-9 448, 27/28, 4, 266.00, 1067, 8, 9, 49/0. Grain overflowed 704,425 / 1,589,603 / 1,587,818 / 2,611,466 / 1,151,502. Wars 2/1/0/0/2, battles 12/10/0/0/12, war deaths 31/11/0/0/22, contested 2/4/2/2/4.
+**Checks.** `node test/sim.js` all five seeds pass, run in two batches because the merged build no longer fits five in one shell budget (`ETERNAL-001 ASHEN-42`, then `GREENVALE-3 IRONMOOR-9 STORMHOLD-7`); `node test/famine.js` passes (Fennelmeadow: declared once, 37 days, 21 dead, 103 → 63); `node test/panels.js` passes; `node build.js` idempotent at `c42b71b4`.

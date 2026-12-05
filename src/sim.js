@@ -233,7 +233,7 @@ function generate(seedText,W){
   const culture=cultures[Math.floor(sr()*cultures.length)],race=races[Math.floor(sr()*races.length)];
   const name=makeName(sr,'settlement',{culture,race,used:usedNames});
   const population=kind==='town'?Math.floor(70+sr()*45):kind==='village'?Math.floor(35+sr()*38):Math.floor(16+sr()*25);
-  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.round(population*.25),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
+  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0,produce:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0,produce:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1,produce:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.round(population*.25),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,produce:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
  });
  // Settlement names are made unique inside the world by the generator itself.
  // Generate individuals and households, with essential labour weighted by local geography.
@@ -302,24 +302,24 @@ function connectedLand(tiles,W,H){const land=t=>t&&!['deep','shallow'].includes(
 function log(type,text){const event={day:world.day,type,text};world.events.unshift(event);if(world.events.length>250)world.events.length=250;if(type==='settlement'){world.settlementEvents.unshift({...event});if(world.settlementEvents.length>2000)world.settlementEvents.length=2000}}
 function sendSurplusFood(source,amount){
  if(amount<=0||source.abandoned)return 0;
- const candidates=world.settlements.filter(t=>t!==source&&!t.abandoned&&t.people.some(p=>p.alive)&&t.food<t.people.filter(p=>p.alive).length*120&&Math.hypot(t.x-source.x,t.y-source.y)<=40).sort((a,b)=>a.food/Math.max(1,a.people.filter(p=>p.alive).length)-b.food/Math.max(1,b.people.filter(p=>p.alive).length));
+ const candidates=world.settlements.filter(t=>t!==source&&!t.abandoned&&t.people.some(p=>p.alive)&&grainCover(t,t.people.filter(p=>p.alive).length)<GRAIN.hungry&&Math.hypot(t.x-source.x,t.y-source.y)<=40).sort((a,b)=>a.food/Math.max(1,a.people.filter(p=>p.alive).length)-b.food/Math.max(1,b.people.filter(p=>p.alive).length));
  let remaining=amount,moved=0;
- for(const target of candidates){if(remaining<=0)break;const pop=target.people.filter(p=>p.alive).length,need=Math.max(0,pop*180-target.food),cap=Math.max(0,(target.granaryCapacity||pop*30)-target.food),qty=Math.min(remaining,need,cap,Math.max(150,Math.floor(source.traders||0)*75));if(qty<1)continue;source.food-=qty;target.food+=qty;remaining-=qty;moved+=qty;source.tradeOut+=qty;target.tradeIn+=qty;source.tradeOutBy.food=(source.tradeOutBy.food||0)+qty;target.tradeInBy.food=(target.tradeInBy.food||0)+qty;log('trade',`SURPLUS TRANSFER: ${source.name} sends ${Math.floor(qty)} excess food to ${target.name} before storage overflow. No payment or coins exchanged.`)}
+ for(const target of candidates){if(remaining<=0)break;const pop=target.people.filter(p=>p.alive).length,need=Math.max(0,grainUnits(target,GRAIN.comfortable,pop)-target.food),cap=Math.max(0,(target.granaryCapacity||pop*30)-target.food),qty=Math.min(remaining,need,cap,Math.max(150,Math.floor(source.traders||0)*75));if(qty<1)continue;source.food-=qty;target.food+=qty;remaining-=qty;moved+=qty;source.tradeOut+=qty;target.tradeIn+=qty;source.tradeOutBy.food=(source.tradeOutBy.food||0)+qty;target.tradeInBy.food=(target.tradeInBy.food||0)+qty;log('trade',`SURPLUS TRANSFER: ${source.name} sends ${Math.floor(qty)} excess food to ${target.name} before storage overflow. No payment or coins exchanged.`)}
  return moved;
 }
 function requestEmergencyFood(target){
  if(target.abandoned)return 0;
  const targetPop=target.people.filter(p=>p.alive).length;
- if(targetPop<1||target.food>=targetPop*90)return 0;
+ if(targetPop<1||grainCover(target,targetPop)>=GRAIN.pressure)return 0;
  const sources=world.settlements.filter(s=>s!==target&&!s.abandoned&&s.people.some(p=>p.alive)&&Math.hypot(s.x-target.x,s.y-target.y)<=40)
   .map(s=>({s,pop:s.people.filter(p=>p.alive).length}))
-  .filter(x=>x.s.food>x.pop*6&&x.s.traders>0)
+  .filter(x=>grainCover(x.s,x.pop)>GRAIN.share&&x.s.traders>0)
   .sort((a,b)=>Math.hypot(a.s.x-target.x,a.s.y-target.y)-Math.hypot(b.s.x-target.x,b.s.y-target.y));
  let moved=0;
  for(const {s,pop} of sources){
-  if(target.food>=targetPop*120)break;
-  const reserve=pop*100,capacity=Math.max(0,(target.granaryCapacity||targetPop*450)-target.food);
-  const qty=Math.floor(Math.min(s.food-reserve,targetPop*30-target.food,capacity,Math.max(150,s.traders*75)));
+  if(grainCover(target,targetPop)>=GRAIN.hungry)break;
+  const reserve=grainUnits(s,GRAIN.sendReserve,pop),capacity=Math.max(0,(target.granaryCapacity||targetPop*450)-target.food);
+  const qty=Math.floor(Math.min(s.food-reserve,grainUnits(target,GRAIN.emergencyShipment,targetPop)-target.food,capacity,Math.max(150,s.traders*75)));
   if(qty<1)continue;
   s.food-=qty;target.food+=qty;moved+=qty;
   s.tradeOut=(s.tradeOut||0)+qty;target.tradeIn=(target.tradeIn||0)+qty;
@@ -373,9 +373,131 @@ function buildFacility(settlementId,kind,nearArg){
 // a little more — much less than that starves between harvests — and each granary adds another
 // hundred and twenty-five days per resident, which is what lets it carry a surplus through a bad
 // year instead of watching it rot.
+// Grain is measured in days of cover, and only here. Shipping it away, buying it, storing it,
+// rationing it, pricing it and worrying about it all read their thresholds from this one table, so
+// two rules cannot land on the same number by accident. The shipping line is derived from the
+// hunger line rather than typed beside it: in 13.20 both were written as pop x 120, so a town with a
+// neighbour to feed was shipped onto the farming sweep's own trigger and held there, and two seeds
+// lost their forges to a margin that had already been given away.
+const GRAIN={
+ perHeadPerDay:2,          // a resident eats two units a day
+ hungry:60,                // below this many days the farming sweep calls the town hungry
+ pressure:45,              // below this the labour rotation pulls a worker back to the fields
+ comfortable:90,           // above this, sustained, farmers are released to industry
+ working:22.5,             // enough cover to staff the industrial chain from a standing start
+ share:3,                  // days a donor must hold to be asked for an emergency shipment
+ priceZero:30,             // cover at which grain stops fetching an urgency premium
+ emergencyShipment:15,     // the most one emergency shipment is asked to move, in days
+ dispersal:3,              // cover a treeless town's people need to find where they resettle
+ migrationFloor:3,         // cover a town needs before strangers move to it voluntarily
+ scoreWeight:3.7,          // how heavily migration weighs cover against work, in days
+ // The second kitchen: gardens and roots, the shore, and the herds on the near grazing. It is a crop
+ // now, not a trickle: harvested at the same season as the grain, kept in its own store, spoiled
+ // faster than grain, and bought and sold by towns that have too much or too little of it. Its year
+ // is drawn separately from the grain harvest, so a poor grain season takes the bread and leaves the
+ // rest. The number is the share of a year's need the second kitchen can grow at full ground.
+ secondary:.12,
+ produceDays:60,   // a town stores at most sixty days of roots, meat and fish
+ produceSpoil:.55, // roots, meat and fish keep about half a year, not the year grain keeps
+ harvestCycle:90,         // after the grain is in, a town must hold this many days or it is in famine
+ messengerRange:40,       // how far a hungry town's messenger will ride for grain
+ emigrateHealth:55,       // a resident this healthy can leave a famine town; the weaker must stay
+};
+GRAIN.keep=GRAIN.hungry+10;        // seventy days: a granary ships only what stands above this
+GRAIN.sendReserve=GRAIN.hungry-10; // fifty days: the floor a donor keeps when a town is starving
+// The margin is structural, not remembered. If anyone ever sets the keep line at or below the hunger
+// line, the page fails at load instead of quietly shipping towns onto the trigger again.
+if(!(GRAIN.keep>GRAIN.hungry))throw new Error('GRAIN.keep must stand above GRAIN.hungry');
+if(!(GRAIN.sendReserve<GRAIN.hungry))throw new Error('GRAIN.sendReserve must stand below GRAIN.hungry');
+// A famine is declared by the harvest, so these three functions are the whole of what follows one:
+// a messenger, a sale, an emigration, and a recovery when the store is whole again.
+function declareFamine(s,pop,cover,outlook){
+ s.famineDays=1;s.famineDeaths=s.famineDeaths||0;
+ s.famineStartedDay=world.day;s.famineCount=(s.famineCount||0)+1;world.famines=(world.famines||0)+1;
+ s.history.push(`Day ${world.day}: the harvest is in with ${Math.floor(s.food)} grain and ${Math.floor(s.produce||0)} roots — ${Math.floor(cover)} days of food, and a year that expects ${Math.round((outlook||0)*100)}% of what ${pop} residents eat. Famine declared.`);
+ log('food',`FAMINE DECLARED — ${s.name} brings in its harvest and cannot feed ${pop} residents to the next one (${Math.floor(cover)} days in store). A messenger rides out for grain.`);
+ const shipped=messengerRelief(s,pop);
+ if(shipped<=0)famineEmigration(s,pop);
+ return shipped;
+}
+function endFamine(s){
+ s.history.push(`Day ${world.day}: the famine ends after ${s.famineDays} days; ${s.famineDeaths||0} residents were buried.`);
+ log('food',`The famine in ${s.name} is over after ${s.famineDays} days; ${s.famineDeaths||0} residents died of hunger.`);
+ s.famineDays=0;s.famineEndedDay=world.day;
+}
+// The messenger goes to the nearest town with grain to spare, and buys what it can carry. The town
+// pays in tools and worked timber if it has any; a town with nothing to give is still fed, because a
+// neighbour does not watch a village starve over a price.
+function messengerRelief(s,pop){
+ const wanted=Math.max(1,Math.ceil((1-(s.famineOutlook||0))*pop*GRAIN.perHeadPerDay*365));
+ const sources=world.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&(t.traders||0)>0&&Math.hypot(t.x-s.x,t.y-s.y)<=GRAIN.messengerRange)
+  .map(t=>({t,tp:t.people.filter(p=>p.alive).length}))
+  .filter(x=>grainCover(x.t,x.tp)>GRAIN.comfortable)
+  .sort((a,b)=>Math.hypot(a.t.x-s.x,a.t.y-s.y)-Math.hypot(b.t.x-s.x,b.t.y-s.y));
+ let shipped=0;
+ for(const {t,tp} of sources){
+  if(shipped>=wanted)break;
+  const reserve=grainUnits(t,GRAIN.sendReserve,tp),capacity=Math.max(0,(s.granaryCapacity||grainUnits(s,225,pop))-s.food);
+  const qty=Math.floor(Math.min(t.food-reserve,wanted-shipped,capacity,Math.max(150,(t.traders||0)*75)));
+  if(qty<1)continue;
+  t.food-=qty;s.food+=qty;shipped+=qty;
+  t.tradeOut=(t.tradeOut||0)+qty;s.tradeIn=(s.tradeIn||0)+qty;
+  t.tradeOutBy=t.tradeOutBy||{};s.tradeInBy=s.tradeInBy||{};
+  t.tradeOutBy.food=(t.tradeOutBy.food||0)+qty;s.tradeInBy.food=(s.tradeInBy.food||0)+qty;
+  const payTools=Math.min(Math.floor((s.tools||0)*.5),Math.ceil(qty/40));
+  const payPlanks=Math.min(Math.floor((s.planks||0)*.4),Math.ceil(qty/60));
+  if(payTools>0){s.tools-=payTools;t.tools=(t.tools||0)+payTools;s.tradeOutBy.tools=(s.tradeOutBy.tools||0)+payTools;t.tradeInBy.tools=(t.tradeInBy.tools||0)+payTools;}
+  if(payPlanks>0){s.planks-=payPlanks;t.planks=(t.planks||0)+payPlanks;s.tradeOutBy.planks=(s.tradeOutBy.planks||0)+payPlanks;t.tradeInBy.planks=(t.tradeInBy.planks||0)+payPlanks;}
+  const paid=payTools+payPlanks>0?`paid with ${payTools?`${payTools} tools`:''}${payTools&&payPlanks?' and ':''}${payPlanks?`${payPlanks} planks`:''}`:'given in kind, as the town had nothing to trade';
+  s.history.push(`Day ${world.day}: a messenger reaches ${t.name}; ${Math.floor(qty)} grain comes back, ${paid}.`);
+  log('trade',`MESSENGER: ${t.name} sends ${Math.floor(qty)} grain to famine-struck ${s.name}, ${paid}.`);
+ }
+ if(shipped<=0)log('trade',`${s.name} sends messengers for grain and finds none within reach; every neighbour is holding what it has.`);
+ return shipped;
+}
+// When nobody has grain to sell, the strongest leave. The town keeps its children, its elders and its
+// sick, and it is those the famine takes.
+function famineEmigration(s,pop){
+ const healthy=s.people.filter(p=>p.alive&&isWorkingAge(p)&&(p.health||100)>=GRAIN.emigrateHealth).sort((a,b)=>(b.health||100)-(a.health||100));
+ if(!healthy.length)return 0;
+ const destinations=world.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&foodCover(t)>GRAIN.migrationFloor)
+  .sort((a,b)=>foodCover(b)-foodCover(a));
+ if(!destinations.length){log('people',`${s.name} has no food and no neighbour with room to take its people; the healthiest stay and wait for the next harvest.`);return 0}
+ const dest=destinations[0],room=Math.max(0,dest.housingCapacity-dest.population);
+ const leaving=healthy.slice(0,Math.min(healthy.length,room,Math.max(1,Math.floor(pop*.3))));
+ let moved=0;
+ for(const migrant of leaving){
+  const idx=s.people.indexOf(migrant);if(idx<0)continue;
+  s.people.splice(idx,1);migrant.home=dest.id;migrant.household=Math.floor(dest.people.length/3);
+  s.population--;s.emigrants=(s.emigrants||0)+1;s.netMigration=(s.netMigration||0)-1;s.annualMigration=s.annualMigration||{year:Math.ceil(world.day/365),in:0,out:0};s.annualMigration.out++;
+  dest.people.push(migrant);dest.population++;dest.immigrants=(dest.immigrants||0)+1;dest.netMigration=(dest.netMigration||0)+1;dest.annualMigration=dest.annualMigration||{year:Math.ceil(world.day/365),in:0,out:0};dest.annualMigration.in++;
+  const me={day:world.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,from:s.id,to:dest.id,reason:'famine: the healthiest leave for food'};
+  world.migrationEvents=world.migrationEvents||[];world.migrationEvents.unshift(me);s.migrationEvents=s.migrationEvents||[];s.migrationEvents.push(me);dest.migrationEvents=dest.migrationEvents||[];dest.migrationEvents.push(me);
+  moved++;
+ }
+ if(moved)log('people',`MIGRATION: ${moved} of ${s.name}'s healthiest residents leave for ${dest.name}, where there is food and room. Those too weak to travel stay behind to face the year.`);
+ return moved;
+}
+// Days of grain in store at two units a head a day.
+function grainCover(s,pop){const head=Math.max(0,pop===undefined?(s.population||0):pop);return Math.max(0,Number(s.food)||0)/Math.max(1,head*GRAIN.perHeadPerDay)}
+// Days of food in store, grain plus the second harvest. Grain is what a town ships, sells and saves as
+// seed; food is what its people actually eat, and the rules about hunger have to read the second one.
+function foodCover(s,pop){const head=Math.max(0,pop===undefined?(s.population||0):pop);return (Math.max(0,Number(s.food)||0)+Math.max(0,Number(s.produce)||0))/Math.max(1,head*GRAIN.perHeadPerDay)}
+// The same reserve as a stock: the units a town of this size holds after a given number of days.
+function grainUnits(s,days,pop){const head=Math.max(0,pop===undefined?(s.population||0):pop);return head*GRAIN.perHeadPerDay*days}
 function granaryCapacityFor(s){
  const pop=Math.max(0,s.population||0);
  return Math.max(180,pop*210)+Math.max(0,facilityCount(s,'granary'))*Math.max(0,pop)*250;
+}
+// A house holds ten units of furniture and loses a quarter of what it holds a year to wear, so
+// replacement is proportional to the stock rather than a flat claim per house. A flat twelve units a
+// house a year wrote a full house off every ten months: no town could ever furnish itself, and its
+// joiners were being asked for a chair a month per household. A house also buys to fill itself a
+// piece at a time, which is how a new house gets furnished at all.
+const FURNITURE_WEAR=1-Math.pow(.75,1/365);
+function householdFurnitureNeed(s,houseCount){
+ const held=Math.max(0,Number(s.houseFurniture)||0),room=Math.max(0,houseCount*10-held);
+ return Math.min(room,held*FURNITURE_WEAR+room/365);
 }
 function autonomousInvestment(s,near){
  if(s.abandoned||s.people.filter(p=>p.alive).length<5||world.day%15!==0)return;
@@ -884,8 +1006,12 @@ function simulateDay(){
   // smithy leaves the town without tools for the next twenty, which is a worse famine than the one
   // it was answering. A settlement keeps one craftsperson while it has a workshop to work in.
   const keepCraft=facilityCount(s,'craft')>0&&(s.craftspeople||0)<=1;
-  if(pop>0&&s.food<pop*120&&s.farmers<minimumFoodFarmers){
-   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson'));
+  // The last trader stays too. Barter is gated on a settlement having a trader at all, so a
+  // market town that sends its last one to the fields does not just lose a hand: it loses every
+  // exchange it could have made, including the grain and tools a hungry year needs.
+  const keepTrader=facilityCount(s,'market')>0&&(s.traders||0)<=1;
+  if(pop>0&&foodCover(s,pop)<GRAIN.hungry&&s.farmers<minimumFoodFarmers){
+   const spare=alive.find(p=>isWorkingAge(p)&&!['farmer','child','elder'].includes(p.occupation)&&['labourer','trader','guard','craftsperson','logger','miner'].includes(p.occupation)&&!(keepLogger&&p.occupation==='logger')&&!(keepCraft&&p.occupation==='craftsperson')&&!(keepTrader&&p.occupation==='trader'));
    if(spare)spare.occupation='farmer';
   }
   s.farmers=alive.filter(p=>p.alive&&p.occupation==='farmer').length;
@@ -896,8 +1022,26 @@ function simulateDay(){
    // cover it and a granary is the only insurance; each settlement still varies a little within
    // the season, which is why one town can starve while the next scrapes through.
    const season=Math.floor(w.day/90);
+   // Weather stays regional but is no longer one number for the whole map: the region sets the tone
+   // and the ground sets the rest. A poor year can fall on two towns and leave the next one standing,
+   // which is what makes a neighbour's surplus, a caravan and a migration worth anything.
    w.seasonQuality=.60+randAt(w.seed,season,17,23)*.72;
-   s.currentHarvestQuality=clamp(w.seasonQuality*(.85+randAt(w.seed,s.x,s.y,season+80)*.30),.35,1.45);
+   const localWeather=.60+randAt(w.seed,s.x,s.y,season+37)*.72;
+   // A town's own harvest can fail while its neighbours bring one in: rust in the wheat, hail at the
+   // wrong week, cattle in the standing corn, a levy taken in kind. The region sets the odds and the
+   // town takes the loss, which is what keeps a bad year local instead of emptying a whole realm.
+   s.harvestRust=randAt(w.seed,s.x,s.y,season+251)<.10;
+   s.currentHarvestQuality=clamp((s.harvestRust?.30:1)*(w.seasonQuality*.65+localWeather*.35)*(.90+randAt(w.seed,s.x,s.y,season+80)*.20),.15,1.45);
+   // The second kitchen has its own year, drawn from different coordinates of the same seed on
+   // purpose: a poor grain season must not take the gardens, the shore and the herds with it, or the
+   // second source is only a second name for the first.
+   w.secondaryQuality=.60+randAt(w.seed,season,71,97)*.72;
+   // A second harvest lowers the odds of a famine; it does not abolish one. One garden year in seven
+   // the roots blight, the shoal does not come or the herd is lost to murrain, and that town's second
+   // kitchen is as empty as its field. With the grain year drawn separately, a famine now needs both
+   // to fail — or one to fail badly enough on its own.
+   s.secondaryBlight=randAt(w.seed,s.x,s.y,season+211)<.14;
+   s.currentSecondaryQuality=clamp((s.secondaryBlight?.30:1)*w.secondaryQuality*(.88+randAt(w.seed,s.x,s.y,season+140)*.24),.15,1.35);
    if(s.farmers>0)log('food',`${s.name} begins its harvest; expected crop conditions are ${s.currentHarvestQuality>1.30?'bumper':s.currentHarvestQuality<.60?'poor':'average'}.`)
   }
   const harvestQuality=s.currentHarvestQuality||1;
@@ -906,18 +1050,64 @@ function simulateDay(){
   s.industrialDays=s.industrialDays||{mine:0,charcoal:0,smelter:0,metalBars:0,smithy:0};
   if(facilityCount(s,'mine')>0)s.industrialDays.mine++;if(facilityCount(s,'charcoal')>0)s.industrialDays.charcoal++;if(facilityCount(s,'smelter')>0)s.industrialDays.smelter++;if((s.metalBars||0)>0||dailyProduction.metalBars>0)s.industrialDays.metalBars++;if(facilityCount(s,'blacksmith')>0)s.industrialDays.smithy++;
   s.food+=farmOutput;s.foodProducedTotal=(s.foodProducedTotal||0)+farmOutput;s.annualFoodLedger=s.annualFoodLedger||{year:Math.ceil(w.day/365),produced:0,consumed:0,spoiled:0,starvationDeaths:0,births:0};s.annualFoodLedger.produced+=farmOutput;
-  const wildFoodPotential=nearby.filter(t=>['forest','grass','fertile'].includes(t.terrain)).length;
-  const fishingPotential=nearby.filter(t=>t.terrain==='shallow').length;
-  // Pastoral communities live off their herds as well as their fields.
-  const herdOutput=s.specialisation==='pastoral'?Math.min(pop*.05,nearbyTilesFor(s,5).filter(t=>t.resources.includes('grazing')).length*.03):0;
-  const wildFood=Math.min(pop*.012,wildFoodPotential*.012)+Math.min(alive.filter(p=>p.occupation==='fisher').length*.12,fishingPotential*.02)+herdOutput;s.food+=wildFood;s.foodProducedTotal=(s.foodProducedTotal||0)+wildFood;s.annualFoodLedger.produced+=wildFood;
-  if(s.food>pop*120)sendSurplusFood(s,s.food-pop*120);
+  // The second kitchen is a crop now, not a trickle. It is harvested with the grain, goes into its
+  // own store, spoils faster than grain, and can be bought and sold: a town with more roots than it
+  // eats sells them to a town whose grain failed, and a town whose grain failed buys them. That is
+  // the difference between a buffer every town must grow alone and one a region can move between its
+  // towns. Fishing hands and pastoral herds are part of this crop rather than separate terms, so
+  // there is one second-harvest number with one year.
+  const gardenTiles=nearby.filter(t=>['forest','grass','fertile'].includes(t.terrain)).length;
+  const shoreTiles=nearby.filter(t=>t.terrain==='shallow').length;
+  const fisherHands=alive.filter(p=>p.occupation==='fisher').length;
+  const grazingTiles=nearbyTilesFor(s,5).filter(t=>t.resources.includes('grazing')).length;
+  const secondaryShare=Math.min(1,((gardenTiles+shoreTiles*2+grazingTiles)*.06+fisherHands*.04)*(s.specialisation==='pastoral'?1.4:1));
+  // Once a year, not once a season: seasonDay is the day inside a ninety-day season, so testing it
+  // alone paid the town four second harvests a year and four times the food it had grown. The grain
+  // draw is seasonal; this crop is annual, and the day-of-year test says so.
+  const produceHarvest=w.day%365===60?pop*GRAIN.perHeadPerDay*365*GRAIN.secondary*secondaryShare*(s.currentSecondaryQuality||1):0;
+  s.produce=(s.produce||0)+produceHarvest;
+  if(produceHarvest>0){s.foodProducedTotal=(s.foodProducedTotal||0)+produceHarvest;s.annualFoodLedger.produced+=produceHarvest;}
+  const produceCap=grainUnits(s,GRAIN.produceDays,pop);
+  if(s.produce>produceCap){s.foodWasted+=s.produce-produceCap;s.produce=produceCap}
+  // What the year looks like: what the town holds, plus what the ground it works can still grow,
+  // measured against what its people must eat before the next harvest. This is the only number
+  // that declares a famine — not a hungry week, not a granary that dipped.
+  const expectedYear=s.fields*34*(.72+fertility*.5)*80+pop*GRAIN.perHeadPerDay*365*GRAIN.secondary*secondaryShare;
+  s.famineOutlook=(s.food+(s.produce||0)+expectedYear)/Math.max(1,pop*GRAIN.perHeadPerDay*365);
+  // Ship only the grain above a hundred and forty units a head, not a hundred and twenty. The
+  // hundred-and-twenty line is the same number the daily farming sweep tests for hunger, so a town
+  // that supplied its neighbours was shipped down onto the sweep's own trigger and held there: in
+  // the 13.20 build seven of GREENVALE-3's eight towns ended the century at 117-120 units of
+  // grain a head, standing on the line.
+  // With the retune's leaner harvest that margin was all the iron towns had, and their kilns,
+  // hafts and anvils went unfunded. GRAIN.keep, seventy days of cover, leaves the margin at home while still
+  // moving the surplus to hungrier towns.
+  const keepAtHome=grainUnits(s,GRAIN.keep,pop);
+  if(s.food>keepAtHome)sendSurplusFood(s,s.food-keepAtHome);
   if(s.food>foodCap){const excess=s.food-foodCap;const moved=sendSurplusFood(s,excess);s.foodWastedToday+=Math.max(0,excess-moved);s.foodWasted+=Math.max(0,excess-moved);s.food=Math.min(s.food,foodCap)}
   const spoiled=s.food*(1-Math.pow(.90,1/365));s.food-=spoiled;s.annualFoodLedger.spoiled+=spoiled;s.foodSpoiled+=spoiled;s.foodSpoiledTotal=(s.foodSpoiledTotal||0)+spoiled;
-  const foodNeed=pop*2,foodUsed=Math.min(s.food,foodNeed);s.food-=foodUsed;s.annualFoodLedger.consumed+=foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+foodUsed;
-  const isFoodShort=(foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
+  // The second store spoils faster and is eaten first: roots, meat and fish are what a household
+  // finishes before the grain, which is also why a town cannot live off a single good garden year.
+  const produceSpoiled=(s.produce||0)*(1-Math.pow(GRAIN.produceSpoil,1/365));s.produce=(s.produce||0)-produceSpoiled;s.annualFoodLedger.spoiled+=produceSpoiled;s.foodSpoiled+=produceSpoiled;s.foodSpoiledTotal=(s.foodSpoiledTotal||0)+produceSpoiled;
+  const foodNeed=pop*2;
+  const produceUsed=Math.min(s.produce||0,foodNeed);s.produce=(s.produce||0)-produceUsed;
+  const foodUsed=Math.min(s.food,foodNeed-produceUsed);s.food-=foodUsed;
+  s.annualFoodLedger.consumed+=produceUsed+foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+produceUsed+foodUsed;
+  const isFoodShort=(produceUsed+foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
+  // Famine is a harvest judgement and nothing else. After the grain is in, a town counts what it
+  // holds against what it must eat before the next harvest: a store that cannot carry its people
+  // that far is in famine, declared then and there, whatever today's bowl looks like. A shortage
+  // alone is hunger, not a famine — it weakens people and it can kill, but it does not put the word
+  // on the town. The declaration sends a messenger for grain; if no neighbour has any to sell, the
+  // healthiest leave for somewhere that can take them, and the rest wait out the year.
+  if(pop>0&&(s.famineDays||0)>0){
+   s.famineDays++;s.famineDaysTotal=(s.famineDaysTotal||0)+1;
+   if(s.famineOutlook>=1)endFamine(s);
+  }else if(pop>0&&w.day%365===60&&s.famineOutlook<1){
+   declareFamine(s,pop,foodCover(s,pop),s.famineOutlook);
+  }
   if(isFoodShort){
-   s.foodShortageDays++;const deficit=foodNeed-foodUsed;
+   s.foodShortageDays++;const deficit=foodNeed-produceUsed-foodUsed;
    // Hunger weakens rather than executes: at this rate a resident with nothing at all lasts some
    // six weeks, which gives the famine its own mortality instead of burying the whole town before
    // the famine is even declared.
@@ -931,41 +1121,32 @@ function simulateDay(){
    // One famine a year at most: a town that has just buried its dead in a hungry season does not
    // declare a second famine six weeks later, and without this a town in chronic hunger reported
    // twenty-five separate famines for what was one long crisis.
-   const famineCooled=!s.famineEndedDay||w.day-s.famineEndedDay>=365;
-   if(s.foodShortageDays>=10&&famineCooled){
-    if(!(s.famineDays>0)){
-     s.famineStartedDay=w.day;s.famineCount=(s.famineCount||0)+1;w.famines=(w.famines||0)+1;
-     s.history.push(`Day ${w.day}: famine begins; ${Math.floor(s.food)} food remains for ${pop} residents.`);
-     log('food',`FAMINE — ${s.name} has gone ${s.foodShortageDays} days without enough grain for ${pop} residents. Households are eating seed corn and the weakest are dying first.`);
-    }
-    s.famineDays=(s.famineDays||0)+1;s.famineDaysTotal=(s.famineDaysTotal||0)+1;
+   if((s.famineDays||0)>0){
     if(w.day%7===0){
      // Children and those past working age die at a rate set by how far short the day's grain fell.
-     const weak=alive.filter(p=>p.alive&&(p.age<raceProfile(p.race).workStart||p.age>raceProfile(p.race).workEnd));
+     const weak=alive.filter(p=>p.alive);
      // At most a tenth of the weakest a week: a famine that took most of them at once would be
      // an execution rather than a hard year.
      const severity=clamp(deficit/Math.max(1,foodNeed),.01,.10);
      const toll=Math.min(weak.length,Math.max(1,Math.floor(weak.length*severity)));
-     const order=weak.slice().sort((a,b)=>randAt(w.seed,Number(String(a.id).replace('person-',''))||1,s.y,w.day)-randAt(w.seed,Number(String(b.id).replace('person-',''))||2,s.y,w.day));
+     // The sickest go first, whatever their age. These are the residents too weak to travel when the
+     // healthiest left for a town that could feed them, and a famine is what finds the ones who stayed.
+     const order=weak.slice().sort((a,b)=>(a.health||100)-(b.health||100));
      for(const p of order.slice(0,toll)){
       p.alive=false;p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;w.famineDeaths=(w.famineDeaths||0)+1;
       log('people',`${p.name} (${p.race}, age ${p.age}) of ${s.name} dies in the famine — cause: starvation.`);
      }
     }
    }
-   for(const p of alive){if(p.health<=0&&p.alive){p.alive=false;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;log('people',`${p.name} of ${s.name} has died after prolonged food deprivation — cause: starvation.`)}
-   }
-  }else{s.foodShortageDays=Math.max(0,s.foodShortageDays-1);for(const p of alive)p.health=Math.min(100,p.health+.12);
-   if((s.famineDays||0)>0&&s.foodShortageDays===0){
-    s.history.push(`Day ${w.day}: the famine ends after ${s.famineDays} days; ${s.famineDeaths||0} residents were buried.`);
-    log('food',`The famine in ${s.name} is over after ${s.famineDays} days. ${s.famineDeaths||0} residents died of hunger.`);
-    s.famineDays=0;s.famineEndedDay=w.day;
-   }
-  }
+      for(const p of alive){if(p.health<=0&&p.alive){p.alive=false;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;s.population--;
+    // A death by hunger inside a declared famine is a famine death: the town's record has to add up.
+    if((s.famineDays||0)>0){p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;w.famineDeaths=(w.famineDeaths||0)+1;}
+    log('people',`${p.name} of ${s.name} has died after prolonged food deprivation — cause: starvation.`)}}
+  }else{s.foodShortageDays=Math.max(0,s.foodShortageDays-1);for(const p of alive)p.health=Math.min(100,p.health+.12)}
   // Adaptive labour: persistent food surplus releases farmers to viable local work;
   // food pressure brings workers back. The 90-day reserve prevents reacting to a single bumper harvest.
-  s.foodSurplusDays=s.food>pop*180&&!isFoodShort?(s.foodSurplusDays||0)+1:Math.max(0,(s.foodSurplusDays||0)-2);
-  s.foodPressureDays=s.food<pop*90||isFoodShort?(s.foodPressureDays||0)+1:Math.max(0,(s.foodPressureDays||0)-1);
+  s.foodSurplusDays=foodCover(s,pop)>GRAIN.comfortable&&!isFoodShort?(s.foodSurplusDays||0)+1:Math.max(0,(s.foodSurplusDays||0)-2);
+  s.foodPressureDays=foodCover(s,pop)<GRAIN.pressure||isFoodShort?(s.foodPressureDays||0)+1:Math.max(0,(s.foodPressureDays||0)-1);
   if(w.day%30===0&&pop>=8){
    const workers=alive.filter(p=>isWorkingAge(p));
    // Woodcutting is limited by what the stand can regrow, not by how many hands are free.
@@ -975,7 +1156,7 @@ function simulateDay(){
    const woodlandTiles=nearby.filter(t=>t.terrain==='forest');
    // Judged on what the stand can yield indefinitely, which is its regrowth at half its
    // carrying capacity, not on the regrowth of a stand currently thinned or overgrown.
-   const peakRegrowth=woodlandTiles.reduce((a,t)=>{const cap=20+t.moist*20;return a+.010*((cap/2)+2)*.5},0);
+   const peakRegrowth=woodlandTiles.reduce((a,t)=>{const cap=20+t.moist*20;return a+.018*((cap/2)+2)*.5},0);
    const sustainableLoggers=Math.max(1,Math.floor(peakRegrowth/.28));
    if(s.loggers>sustainableLoggers){
     const spare=alive.filter(p=>p.occupation==='logger').slice(0,s.loggers-sustainableLoggers);
@@ -984,18 +1165,25 @@ function simulateDay(){
     s.loggers=alive.filter(p=>p.occupation==='logger').length;s.miners=alive.filter(p=>p.occupation==='miner').length;s.craftspeople=alive.filter(p=>p.occupation==='craftsperson').length;s.farmers=alive.filter(p=>p.occupation==='farmer').length;
     if(spare.length&&w.day%180===0)log('settlement',`LABOUR SHIFT: ${s.name} moves ${spare.length} woodcutter${spare.length===1?'':'s'} to ${alt==='miner'?'mining':alt==='craftsperson'?'workshop work':'farming'}; the nearby woodland sustains ${sustainableLoggers} cutter${sustainableLoggers===1?'':'s'} indefinitely.`);
    }
+   // The workshop order book is a hiring signal: a settlement with posts it cannot fill puts a
+   // spare hand at a bench instead of inventing work elsewhere. The ceiling is higher than the old
+   // twelve per cent because each bench now needs its own hand rather than sharing one headcount.
+   const craftPosts=!!(s.workshopOrders&&s.workshopOrders.vacancies>=1)&&facilityCount(s,'craft')>0&&s.craftspeople<Math.max(2,Math.floor(pop*.16));
    // Industry cannot bootstrap if every worker is waiting for the food-surplus timer.
    // Resource-rich settlements may staff the first missing production role while reserves are safe.
-   if(s.food>=pop*45){
+   if(foodCover(s,pop)>=GRAIN.working){
     const oreSite=nearby.some(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));
     const forestSite=nearby.some(t=>t.forest||(t.treeStock||0)>3);
     // A settlement short of timber answers that problem first: a woodcutter is worth more
     // than another miner while the hearths are cold.
     const roleNeeded=(s.timberCrisisDays||0)>0&&forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(1,Math.floor(pop*.06))?'logger':
+      // A market without a trader is a warehouse. This floor is checked before the bench and the
+      // axe because every other trade in the world depends on somebody carrying it.
+      facilityCount(s,'market')>0&&s.traders<Math.max(1,Math.floor(pop*.03))?'trader':
       oreSite&&facilityCount(s,'mine')>0&&s.miners<Math.max(2,Math.floor(pop*.04))?'miner':
       forestSite&&facilityCount(s,'logging')>0&&s.loggers<Math.max(2,Math.floor(pop*.04))?'logger':
       facilityCount(s,'charcoal')>0&&forestSite&&facilityCount(s,'logging')===0&&s.loggers<Math.max(2,Math.floor(pop*.05))?'logger':
-      (facilityCount(s,'charcoal')>0||facilityCount(s,'smelter')>0)&&s.craftspeople<Math.max(2,Math.floor(pop*.08))?'craftsperson':null;
+      craftPosts?'craftsperson':null;
     if(roleNeeded){const candidate=workers.find(p=>['labourer','trader','guard'].includes(p.occupation))||workers.find(p=>p.occupation==='farmer'&&workers.filter(q=>q.occupation==='farmer').length>Math.max(1,Math.ceil(pop*.30)));if(candidate)candidate.occupation=roleNeeded;}
     // A kiln must not sit idle awaiting the generic surplus-reallocation timer.
     if(facilityCount(s,'charcoal')>0&&s.craftspeople<1&&s.loggers<1){const worker=workers.find(p=>['labourer','trader','guard'].includes(p.occupation));if(worker)worker.occupation=forestSite?'logger':'craftsperson';}
@@ -1011,7 +1199,7 @@ function simulateDay(){
     let target=null;
     // Staff the industrial chain once it exists and the settlement has sustained food reserves.
     if(hasOre&&active('mine')&&s.miners<Math.max(2,Math.floor(pop*.06)))target='miner';
-    else if(active('craft')&&s.craftspeople<Math.max(2,Math.floor(pop*.12)))target='craftsperson';
+    else if(active('craft')&&craftPosts)target='craftsperson';
     else if(hasForest&&active('logging')&&s.loggers<Math.max(2,Math.floor(pop*.12)))target='logger';
     else if(active('market')&&s.traders<Math.max(1,Math.floor(pop*.06)))target='trader';
     else if(hasStone&&active('stonework'))target='craftsperson';
@@ -1029,10 +1217,10 @@ function simulateDay(){
   // cutters on the axe: spare hands first, then a surplus farmer, and the workshops last.
   if(pop>0&&w.day%30===0&&(s.timberCrisisDays||0)>=30&&facilityCount(s,'logging')>0&&nearby.some(t=>t.forest||(t.treeStock||0)>3)&&s.loggers<Math.max(1,Math.floor(pop*.06))){
    const hands=alive.filter(p=>isWorkingAge(p)),farmerHands=hands.filter(p=>p.occupation==='farmer').length;
-   // Only spare hands are taken while the granary is under the same 120-day line the farming
+   // Only spare hands are taken while the granary is under the same hunger line the farming
    // sweep works to: otherwise the two rules trade the same person back and forth every month,
    // one to the axe and one to the fields, and the workshops bleed away doing it.
-   const storeSecure=s.food>=pop*120;
+   const storeSecure=grainCover(s,pop)>=GRAIN.hungry;
    const picked=hands.find(p=>['labourer','trader','guard','fisher'].includes(p.occupation))||
     (storeSecure&&farmerHands>1?hands.find(p=>p.occupation==='farmer'):null)||
     (storeSecure?hands.find(p=>['miner','craftsperson'].includes(p.occupation)):null);
@@ -1053,7 +1241,7 @@ function simulateDay(){
    if(t.terrain!=='forest'||(!t.forest&&t.treeStock===undefined))continue;
    if(t.regrewDay===w.day)continue;t.regrewDay=w.day;
    const cap=20+t.moist*20,stock=Math.min(t.treeStock||0,cap);
-   t.treeStock=Math.min(cap,stock+.010*(stock+2)*(1-stock/cap));
+   t.treeStock=Math.min(cap,stock+.018*(stock+2)*(1-stock/cap));
    if(t.treeStock<1)t.forest=false;else if(t.treeStock>8)t.forest=true;
   }
   const oreTiles=nearby.filter(t=>t.resources.some(r=>r==='iron ore'||r==='copper ore'));let oreProduced=0;
@@ -1075,34 +1263,106 @@ function simulateDay(){
   }
   const stoneProduced=facilityCount(s,'mine')>0&&s.miners>0?Math.min(s.miners*.025,nearby.filter(t=>t.resources.includes('stone')).length*.1):0;
   s.ore+=oreProduced;s.stone+=stoneProduced;dailyProduction.ore=oreProduced;dailyProduction.stone=stoneProduced;
-  // Prototype 10: lightweight, real-input production chains. Outputs consume actual inventories.
-  const craft=Math.max(0,s.craftspeople);
+  // Prototype 10: workshops work to order. Every line below is sized from what its own customers
+  // will actually use in a day — households replacing broken furniture, the smith replacing worn
+  // tools, the smelter feeding the smith, the joiner feeding the household — and staffed with the
+  // hands that order needs. Demand decides what is made; the crew decides how much of it can be.
+  // What a line asks for and cannot get is kept as a vacancy, and a vacancy is a job.
+  const craft=Math.max(0,s.craftspeople),workshopActive=facilityCount(s,'craft')>0;
   // Workshops and kilns must leave a construction reserve untouched. Without one every day's
   // timber was consumed on the day it was cut and no settlement could ever bank the 100 wood a
   // timber yard or market costs, so the industrial economy never assembled itself.
   const timberReserve=Math.max(25,pop*.5);
-  const workshopActive=facilityCount(s,'craft')>0;const plankInput=workshopActive?Math.min(Math.max(0,s.wood-timberReserve),craft*.035):0;s.wood-=plankInput;dailyProduction.planks=plankInput*.82;s.planks=(s.planks||0)+dailyProduction.planks;
-  const kilnWorkers=Math.max(0,s.craftspeople)+Math.max(0,s.loggers)*.65;const charcoalInput=facilityCount(s,'charcoal')>0?Math.min(Math.max(0,s.wood-timberReserve),kilnWorkers*.045):0;s.wood-=charcoalInput;dailyProduction.charcoal=charcoalInput*.8;s.charcoal=(s.charcoal||0)+dailyProduction.charcoal;
-  const stoneInput=facilityCount(s,'stonework')>0?Math.min(Math.max(0,s.stone-Math.max(15,pop*.4)),craft*.012):0;s.stone-=stoneInput;dailyProduction.cutStone=stoneInput*.78;s.cutStone=(s.cutStone||0)+dailyProduction.cutStone;
-  const smeltOre=facilityCount(s,'smelter')>0?Math.min(s.ore,craft*.009):0,smeltFuel=Math.min(s.charcoal||0,smeltOre*.8);const smelt=Math.min(smeltOre,smeltFuel/0.8);s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+dailyProduction.metalBars;
+  // Final demand first. A house's furniture turns over at twelve units a year; a smith's order book
+  // is the wear of every tool in use plus a working pool of one tool per ten residents, rebuilt over
+  // a season rather than conjured. These two are the only things anyone ultimately wants.
+  const houseCount0=Math.max(1,Math.ceil(pop/3));
+  const furnitureTarget=facilityCount(s,'furniture')>0?householdFurnitureNeed(s,houseCount0):0;
+  const toolWearRate=((s.miners||0)+craft)*.0004+(s.loggers||0)*.00015;
+  // How many tools a town wants is already written in the barter table: it buys until it holds a
+  // quarter of a tool per resident and keeps three fifths of that before it will sell. Production
+  // aims at the same line rather than inventing a second number, so a town with a forge supplies
+  // itself and one without can buy — which is what put GREENVALE-3 down to five tools for a whole
+  // seed, since a town that never holds a surplus never has one to sell.
+  const toolNeed=pop*.25;
+  const toolPoolGap=Math.max(0,Math.min(toolNeed-(s.tools||0),Math.max(6,pop*.6)-(s.tools||0)));
+  // A forge builds a tool pool up; a workshop with no forge still beats iron at its own hearth, at
+  // about the rate its own hands wear tools out, so the rack holds instead of running down to
+  // nothing. Whether a town ever raised a smithy came down to whether it banked sixty loads of
+  // stone, which only a town with a stone seam nearby could do, so a stone-poor town could own no
+  // tools for a whole century while a forge two valleys away sat on a full rack.
+  const smithy=facilityCount(s,'blacksmith')>0;
+  const toolsTarget=smithy?toolWearRate+toolPoolGap/120:(workshopActive?toolWearRate:0);
+  // Boards and dressed stone are also building material, so a town keeps a small standing order for
+  // the next house or market even when no joiner is waiting on them.
+  const buildPlanks=workshopActive?Math.max(0,pop*.05-(s.planks||0))/90:0;
+  const buildStone=facilityCount(s,'stonework')>0?Math.max(0,pop*.08-(s.cutStone||0))/90:0;
+  // A neighbour's unmet need is real demand too, but only what this town's traders can actually haul
+  // between fortnightly reviews, and only with the hands left over after the local orders are served.
+  const partners=w.settlements.filter(o=>o!==s&&!o.abandoned&&o.people.some(p=>p.alive)&&Math.hypot(o.x-s.x,o.y-s.y)<=34);
+  const haulage=Math.max(0,s.traders)*10*partners.length;
+  const exportDemand=(key,needPerHead)=>haulage>0?Math.min(partners.reduce((a,o)=>a+Math.max(0,o.population*needPerHead-(Number(o[key])||0)),0),haulage)/30:0;
+  // The chain is walked backwards from final demand, so the smelter is sized by the forge and the
+  // kiln by the smelter, instead of every line reading a flat rate per craftsperson.
+  const barsTarget=facilityCount(s,'blacksmith')>0?toolsTarget/3:0;
+  const orderLines=[
+   {key:'planks',rate:.050,active:workshopActive,need:furnitureTarget/.8+buildPlanks,ship:exportDemand('planks',.35)},
+   {key:'furniture',rate:.040,active:facilityCount(s,'furniture')>0,need:furnitureTarget,ship:0},
+   // A collier's rate is set so one hand at the kiln feeds exactly one hand at the smelter.
+   {key:'charcoal',rate:.0445,active:facilityCount(s,'charcoal')>0,need:facilityCount(s,'smelter')>0?barsTarget/.72*.8:0,ship:exportDemand('charcoal',.4)},
+   {key:'metalBars',rate:.040,active:facilityCount(s,'smelter')>0,need:barsTarget,ship:exportDemand('metalBars',.1)},
+   {key:'cutStone',rate:.045,active:facilityCount(s,'stonework')>0,need:buildStone,ship:exportDemand('cutStone',.18)},
+   {key:'tools',rate:.030,active:smithy||workshopActive,need:toolsTarget,ship:0}
+  ];
+  // The crew is shared by water-filling: a line that asks for less than an even share gets all it
+  // asked for, and the rest divide what is left. Proportional sharing instead shrank the forge behind
+  // the joiner — a town with a large furniture order handed the smith a fraction of a hand and ran
+  // its tools down, while furniture got its own proportion of a want ten times larger. The saw and
+  // the joiner ask for the same hands by construction, so they still shrink together.
+  const wants=orderLines.map(l=>l.active?Math.max(0,l.need/l.rate):0);
+  const ascending=wants.slice().sort((a,b)=>a-b);
+  let spareCrew=craft,level=Infinity;
+  for(let i=0;i<ascending.length;i++){
+   const share=spareCrew/(ascending.length-i);
+   if(ascending[i]<=share)spareCrew-=ascending[i];
+   else{level=share;break}
+  }
+  for(const l of orderLines)l.hands=Math.min(l.active?Math.max(0,l.need/l.rate):0,level);
+  const localBench=orderLines.reduce((a,l)=>a+l.hands,0);
+  let leftoverHands=Math.max(0,craft-orderLines.reduce((a,l)=>a+l.hands,0));
+  for(const l of orderLines){
+   if(!l.active||!(l.ship>0))continue;
+   const shipHands=Math.min(leftoverHands,l.ship/l.rate);
+   l.hands+=shipHands;leftoverHands-=shipHands;
+  }
+  for(const l of orderLines)l.target=l.active?l.need+l.ship:0;
+  // The order book the labour rotation reads: the posts this settlement would fill if it had the
+  // people. An unfilled post is a job, which is what turns demand into employment rather than into
+  // a fixed output dial.
+  const benchHands=orderLines.reduce((a,l)=>a+l.hands,0);
+  // Export orders are not counted in the book the rotation hires from: a caravan's reach should not
+  // advertise posts a town would only fill by taking hands from its own customers.
+  const wantedHands=orderLines.reduce((a,l)=>a+(l.active?l.need/l.rate:0),0);
+  s.workshopOrders={wanted:+wantedHands.toFixed(2),hands:+benchHands.toFixed(2),vacancies:+Math.max(0,wantedHands-localBench).toFixed(2),
+   planks:+orderLines[0].target.toFixed(2),furniture:+orderLines[1].target.toFixed(2),charcoal:+orderLines[2].target.toFixed(2),
+   metalBars:+orderLines[3].target.toFixed(2),cutStone:+orderLines[4].target.toFixed(2),tools:+orderLines[5].target.toFixed(2)};
+  // Sawing comes before joinery and fuel before smelting: each line can only use what the earlier one
+  // has already put on the shelf today.
+  const planksMade=Math.min(orderLines[0].hands*.050,Math.max(0,s.wood-timberReserve)*.8,orderLines[0].target);
+  s.wood-=planksMade/.8;dailyProduction.planks=planksMade;s.planks=(s.planks||0)+planksMade;
+  const charcoalMade=Math.min(orderLines[2].hands*.0445,Math.max(0,s.wood-timberReserve)*.8,orderLines[2].target);
+  s.wood-=charcoalMade/.8;dailyProduction.charcoal=charcoalMade;s.charcoal=(s.charcoal||0)+charcoalMade;
+  const cutStoneMade=Math.min(orderLines[4].hands*.045,Math.max(0,s.stone-Math.max(15,pop*.4))*.78,orderLines[4].target);
+  s.stone-=cutStoneMade/.78;dailyProduction.cutStone=cutStoneMade;s.cutStone=(s.cutStone||0)+cutStoneMade;
+  const smeltOre=Math.min(orderLines[3].hands*.056,s.ore,orderLines[3].target/.72),smelt=Math.min(smeltOre,s.charcoal/.8);
+  s.ore-=smelt;s.charcoal-=smelt*.8;dailyProduction.metalBars=smelt*.72;s.metalBars=(s.metalBars||0)+smelt*.72;
   const toolUsers=(s.miners||0)+(s.craftspeople||0);
   // A blacksmith needs iron and a haft for each tool; a town with no smith can only wear out what it
-  // already has.
-  // A town with a workshop but no smithy still beats iron at its own hearth; it is a slow, poor
-  // job next to a proper forge, but it keeps the settlement in hammers. Before this, a smithy was
-  // the only way to make a single tool, and whether a town raised one came down to whether it ever
-  // banked sixty loads of masonry — which only towns with a stone seam nearby could do. A seed's
-  // entire tool supply therefore hung on one town's luck: GREENVALE-3 kept two smithies and 139
-  // tools in one century and one smithy and 30 in the next, with nothing but the harvest changed.
-  // Marshalled so a workshop roughly replaces what its own hands wear out and no more: it is a
-  // floor under the tool rack, not a second smithy. The forge is what builds one up.
-  const smithRate=facilityCount(s,'blacksmith')>0?.003+craft*.005:(workshopActive?.0004+craft*.0008:0);
-  // A bar of iron is enough for three tool heads; the haft is one length of timber each. Without
-  // bars a smithy falls back on a bloomery: raw ore at half the yield, burning charcoal.
+  // already has. A bar of iron is enough for three tool heads; without bars a smithy falls back on a
+  // bloomery: raw ore at half the yield, burning charcoal.
   const barHeads=(Number(s.metalBars)||0)*3,oreHeads=(Number(s.ore)||0)*1.5,fuelHeads=(Number(s.charcoal)||0)*2.5;
-  // Any workshop can beat iron at its own hearth; only a smithy makes a trade of it.
-  const canForge=facilityCount(s,'blacksmith')>0||workshopActive;
-  const toolMetal=canForge?Math.min(barHeads+Math.min(oreHeads,fuelHeads),smithRate):0,toolWood=Math.min(s.wood,toolMetal),toolMade=Math.min(toolMetal,toolWood);
+  const toolMetal=Math.min(barHeads+Math.min(oreHeads,fuelHeads),orderLines[5].hands*.030,orderLines[5].target);
+  const toolMade=Math.min(toolMetal,s.wood);
   const fromBars=Math.min(Number(s.metalBars)||0,toolMade/3),oreHeadsLeft=Math.max(0,toolMade-fromBars*3);
   s.metalBars=(Number(s.metalBars)||0)-fromBars;
   s.ore=(Number(s.ore)||0)-oreHeadsLeft/1.5;
@@ -1119,16 +1379,19 @@ function simulateDay(){
   // alone, held back only by the timber for new hafts.
   s.metalBars=(Number(s.metalBars)||0)+worn/3;
   s.tools=Math.min(s.tools,Math.max(6,pop*.6));
-  const furniturePlanks=facilityCount(s,'furniture')>0?Math.min(s.planks,craft*.012):0;s.planks-=furniturePlanks;dailyProduction.furniture=furniturePlanks*.8;s.furniture=(s.furniture||0)+dailyProduction.furniture;
+  const furnitureMade=Math.min(orderLines[1].hands*.040,Math.max(0,s.planks)*.8,orderLines[1].target);
+  s.planks=Math.max(0,s.planks-furnitureMade/.8);dailyProduction.furniture=furnitureMade;s.furniture=(s.furniture||0)+furnitureMade;
   s.lastProduction=dailyProduction;
-  const coldSeason=seasonDay<22,woodNeed=pop*(coldSeason?.012:.0075)+s.craftspeople*.012;
+  // Household heat is a firewood demand, not a charcoal one: charcoal here is the forge fuel the
+  // kiln, smelter and bloomery share, while homes burn split lengths. Charging both fuels for the
+  // same warm room was the largest single draw on timber in the world.
+  const coldSeason=seasonDay<22,householdWoodNeed=pop*(coldSeason?.012:.0075),woodNeed=householdWoodNeed+s.craftspeople*.012;
   const woodUsed=Math.min(s.wood,woodNeed);s.wood-=woodUsed;s.woodUsed+=woodUsed;if(s.wood>woodCap)s.wood=woodCap;
-  const fuelNeed=pop*.006, fuelUsed=Math.min(s.charcoal||0,fuelNeed);s.charcoal=Math.max(0,(s.charcoal||0)-fuelUsed);
   // Household furniture: each house holds at most 10 units. Up to 12 units per house break each year.
   const houseCount=Math.max(1,Math.ceil(pop/3));s.houseFurniture=Math.min(houseCount*10,Math.max(0,s.houseFurniture||0));
-  const furnitureBroken=Math.min(s.houseFurniture,houseCount*12/365);s.houseFurniture-=furnitureBroken;s.furnitureBrokenTotal=(s.furnitureBrokenTotal||0)+furnitureBroken;
+  const marketActive=facilityCount(s,'market')>0;const furnitureNeed=householdFurnitureNeed(s,houseCount);
+  const furnitureBroken=s.houseFurniture*FURNITURE_WEAR;s.houseFurniture-=furnitureBroken;s.furnitureBrokenTotal=(s.furnitureBrokenTotal||0)+furnitureBroken;
   // Replacements are bought from local finished-goods stock only when a market exists. No free furniture is created.
-  const marketActive=facilityCount(s,'market')>0;const furnitureNeed=Math.min(houseCount*10-s.houseFurniture,houseCount*12/365);
   const furnitureBought=marketActive?Math.min(Math.max(0,s.furniture||0),furnitureNeed):0;s.furniture=Math.max(0,(s.furniture||0)-furnitureBought);s.houseFurniture+=furnitureBought;s.furnitureBoughtTotal=(s.furnitureBoughtTotal||0)+furnitureBought;
   if(woodUsed+0.001<woodNeed&&pop>0&&w.day%7===0)log('trade',`${s.name} lacks enough timber for household fuel and workshop demand.`);
   // Timber is renewable but finite locally. When homes and workshops cannot get enough, the
@@ -1156,12 +1419,12 @@ function simulateDay(){
   }
   // Standing timber nearby, for the settlement panel.
   s.woodlandStock=nearby.reduce((a,t)=>a+(t.terrain==='forest'?(t.treeStock||0):0),0);
-  if(pop>0){const comfort=(fuelUsed/Math.max(.001,fuelNeed))*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(fuelUsed>0&&w.day%30===0)log('food',`${s.name}'s households consume ${fuelUsed.toFixed(2)} charcoal as domestic fuel; household comfort improves.`);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
+  if(pop>0){const heatComfort=Math.min(1,woodUsed/Math.max(.001,householdWoodNeed)),comfort=heatComfort*.035+(s.houseFurniture/Math.max(1,houseCount*10))*.025;for(const person of alive)person.health=Math.min(100,person.health+comfort);if(furnitureBought>0&&w.day%30===0)log('settlement',`${s.name}'s market sells ${furnitureBought.toFixed(2)} furniture units to households; household stock is ${s.houseFurniture.toFixed(1)}/${houseCount*10}.`)}
   const workers=alive.filter(p=>isWorkingAge(p)),wages=Math.min(s.coin,workers.length*.035);s.coin-=wages;
   for(const p of workers)p.wealth+=wages/Math.max(1,workers.length);
   s.coin+=Math.min(.25,pop*.002);
   // Births need household partners, healthy adults, food security and spare housing.
-  if(w.day%30===0&&s.food>=pop*20&&pop<s.housingCapacity){
+  if(w.day%30===0&&(s.food+(s.produce||0))>=pop*20&&pop<s.housingCapacity){
    const households=new Map();for(const p of alive){if(!households.has(p.household))households.set(p.household,[]);households.get(p.household).push(p)}
    for(const members of households.values()){
     if(s.population>=s.housingCapacity)break;
@@ -1210,7 +1473,7 @@ function simulateDay(){
   const noWoodland=!nearby.some(t=>t.terrain==='forest');
   if(w.day%15===0&&(s.timberCrisisDays||0)>=90&&(noWoodland||s.population>4)){
    const hasWood=t=>nearbyTilesFor(t).some(x=>x.terrain==='forest');
-   const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&(noWoodland?hasWood(t)&&t.food/Math.max(1,t.population*.19)>30:t.wood>t.population*.6&&(t.timberCrisisDays||0)===0)).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
+   const destinations=w.settlements.filter(t=>t!==s&&!t.abandoned&&t.people.some(p=>p.alive)&&t.population<t.housingCapacity&&(noWoodland?hasWood(t)&&foodCover(t)>GRAIN.dispersal:t.wood>t.population*.6&&(t.timberCrisisDays||0)===0)).sort((a,b)=>(b.wood/Math.max(1,b.population))-(a.wood/Math.max(1,a.population)));
    const target=destinations[0];
    // A settlement short of timber does not send its woodcutters away first: they are the only
    // residents who can end the shortage. Spare trades and farmers go before the axe. Where there
@@ -1258,7 +1521,7 @@ function simulateDay(){
   if(s.stone>s.stoneCapacity)s.stone=s.stoneCapacity;
   if(s.ore>s.oreCapacity)s.ore=s.oreCapacity;for(const g of ['planks','charcoal','cutStone','metalBars','tools','furniture'])if(s[g]>s.goodsCapacity)s[g]=s.goodsCapacity;
   if(w.day%30===0){
-   const cover=s.food/Math.max(1,s.population*2);
+   const cover=foodCover(s);
    if(cover>20&&s.foodShortageDays===0)log('trade',`${s.name} has comfortable food reserves (${Math.floor(cover)} days at current demand).`);
    if(s.population<s.initialPopulation*.7&&s.population>0)log('people',`${s.name} has declined to ${s.population} residents from ${s.initialPopulation}.`);
   }
@@ -1268,6 +1531,10 @@ function simulateDay(){
   const active=w.settlements.filter(s=>s.people.some(p=>p.alive)&&s.traders>0);
   const defs=[
    {key:'food',label:'food',stock:'food',base:1,need:p=>p*8,reserve:p=>p*5.5},
+   // Roots, meat and fish are a real good at the table: a town sells above five days' worth and
+   // buys while it holds less than fifteen, so a region can move its second harvest to the town whose
+   // grain year failed.
+   {key:'produce',label:'roots and fish',stock:'produce',base:1.2,need:p=>p*30,reserve:p=>p*10},
    {key:'wood',label:'timber',stock:'wood',base:1.5,need:p=>p*2,reserve:p=>p*.8},
    {key:'stone',label:'stone',stock:'stone',base:2,need:p=>p*.35,reserve:p=>p*.15},
    {key:'ore',label:'ore',stock:'ore',base:3,need:p=>p*.15,reserve:p=>p*.07},
@@ -1286,8 +1553,8 @@ function simulateDay(){
    // Grain is priced by the days it covers, not by an absolute stock. A town whose granary is
    // full is cheap to feed; one drawing down its last weeks climbs steeply, and a town actually
    // in famine bids whatever it has.
-   const cover=stock/Math.max(1,pop);
-   const foodUrgency=r.key==='food'?clamp((60-cover)/60,0,1)*1.15+((s.famineDays||0)>0?.6:0):0;
+   const cover=grainCover(s,pop);
+   const foodUrgency=r.key==='food'?clamp((GRAIN.priceZero-cover)/GRAIN.priceZero,0,1)*1.15+((s.famineDays||0)>0?.6:0):0;
    const chainNeed=(r.key==='charcoal'&&s.ore>pop*.08)?.18:(r.key==='tools'&&s.planks>pop*.1)?.12:0;
    return clamp(stockPressure+foodUrgency+chainNeed,.45,4.0);
   };
@@ -1326,12 +1593,18 @@ function simulateDay(){
      const deficitB=Math.max(0,giveA.need(pb)-b[giveA.stock]);
      if(surplusA<2||surplusB<2||deficitA<1||deficitB<1)continue;
      const valA=giveA.base*(a.market[giveA.key]||scarcity(a,giveA)),valB=giveB.base*(b.market[giveB.key]||scarcity(b,giveB));
-     const ratio=valA/Math.max(.01,valB);
-     // Avoid trades that are wildly lopsided at current reference values.
-     if(ratio<.55||ratio>1.82)continue;
-     const qtyA=Math.min(surplusA,capA,deficitB*valB/valA);
-     const qtyB=Math.min(surplusB,capB,deficitA*valA/valB,qtyA*valA/valB);
+     // A shortage is already counted in the units the town needs, so it caps the load directly.
+     // Converting it through the reference prices a second time shrank a seven-tool payment to
+     // a fraction and floored it to zero, so charcoal could never clear for the tools it lacked.
+     // What has to balance is the value the two sides actually exchange, not the unit prices.
+     const maxA=Math.min(surplusA,capA,deficitB),maxB=Math.min(surplusB,capB,deficitA);
+     if(maxA<1||maxB<1)continue;
+     let qtyA=Math.min(maxA,maxB*valB/valA);
+     const qtyB=Math.min(maxB,qtyA*valA/valB);
+     qtyA=Math.min(qtyA,qtyB*valB/valA);
      if(qtyA<1||qtyB<1)continue;
+     const balance=(qtyA*valA)/Math.max(.01,qtyB*valB);
+     if(balance<.55||balance>1.82)continue;
      const score=(Math.min(deficitA/Math.max(1,giveB.need(pa)),1)+Math.min(deficitB/Math.max(1,giveA.need(pb)),1)) + Math.min(surplusA/Math.max(1,giveA.need(pa)),2)*.1 + Math.min(surplusB/Math.max(1,giveB.need(pb)),2)*.1 - dist*.006;
      if(!best||score>best.score)best={giveA,giveB,qtyA,qtyB,score,dist};
     }}
@@ -1375,18 +1648,18 @@ function simulateDay(){
    const sourcePeople=source.people.filter(p=>p.alive),sourcePop=sourcePeople.length;
    if(sourcePop<28||(source.lastVoluntaryMigrationDay&&w.day-source.lastVoluntaryMigrationDay<180))continue;
    const underemployed=sourcePeople.filter(p=>p.occupation==='labourer'&&isWorkingAge(p)).length;
-   const sourceFoodDays=source.food/Math.max(1,sourcePop*.19);
+   const sourceFoodDays=foodCover(source,sourcePop);
    const sourceOpportunity=source.businesses.filter(b=>b.kind!=='storage').length;
    const targets=activeForMigration.filter(t=>{
     if(t===source||t.people.filter(p=>p.alive).length>=t.housingCapacity)return false;
     // Nobody moves to a site with no woodland to live from: those places are emptying, not growing.
     if(!nearbyTilesFor(t).some(x=>x.terrain==='forest'))return false;
     const dist=(routeFor(source,t)||{cost:Math.hypot(t.x-source.x,t.y-source.y)}).cost,tp=t.people.filter(p=>p.alive).length;
-    if(dist>22||t.food<tp*8)return false;
-    const targetFoodDays=t.food/Math.max(1,tp*.19),targetOpportunity=t.businesses.filter(b=>b.kind!=='storage').length;
-    return targetFoodDays>=Math.max(8,sourceFoodDays*1.25)||targetOpportunity>=sourceOpportunity+2;
+    if(dist>22||t.food+(t.produce||0)<tp*8)return false;
+    const targetFoodDays=foodCover(t,tp),targetOpportunity=t.businesses.filter(b=>b.kind!=='storage').length;
+    return targetFoodDays>=Math.max(GRAIN.migrationFloor,sourceFoodDays*1.25)||targetOpportunity>=sourceOpportunity+2;
    }).sort((a,b)=>{
-    const score=t=>{const pop=t.people.filter(p=>p.alive).length;return t.food/Math.max(1,pop*.19)*.35+t.businesses.filter(b=>b.kind!=='storage').length*.8-Math.hypot(t.x-source.x,t.y-source.y)*.08};
+    const score=t=>{const pop=t.people.filter(p=>p.alive).length;return grainCover(t,pop)*GRAIN.scoreWeight+t.businesses.filter(b=>b.kind!=='storage').length*.8-Math.hypot(t.x-source.x,t.y-source.y)*.08};
     return score(b)-score(a);
    });
    const target=targets[0];
