@@ -4,6 +4,10 @@ const $=id=>document.getElementById(id), canvas=$('map'),ctx=canvas.getContext('
 function yearOf(day){return Math.floor((Math.max(1,day)-1)/365)+1}
 function dayOfYear(day){return (Math.max(1,day)-1)%365+1}
 function fmtDay(day){return `Year ${yearOf(day)}, day ${dayOfYear(day)}`}
+// A sentence built from ` · ` separated parts leaves the dot stranded at the start of a line once
+// the column is narrow enough to wrap it. The dot is glued to the part before it instead, so a
+// break can only fall after the dot.
+const DOT='\u00a0· ';
 
 // Caravans. A barter deal is settled instantly, so the caravan that carried it is read back off
 // the route graph rather than simulated: the route between the two settlements is the road the
@@ -45,7 +49,7 @@ function followCaravan(key){
 function renderRealms(){
  const realms=world.realms||[],wars=world.wars||[];
  const contested=world.settlements.filter(s=>s.contestedBy&&s.contestedBy.length).length;
- $('realmSummary').textContent=`${realms.length} crown${realms.length===1?'':'s'} · ${wars.length} war${wars.length===1?'':'s'} in progress · ${contested} settlement${contested===1?'':'s'} claimed by more than one crown · ${world.warDeaths||0} residents have died in battle`;
+ $('realmSummary').textContent=[`${realms.length} crown${realms.length===1?'':'s'}`,`${wars.length} war${wars.length===1?'':'s'} in progress`,`${contested} settlement${contested===1?'':'s'} claimed by more than one crown`,`${world.warDeaths||0} residents have died in battle`].join(DOT);
  $('realms').innerHTML=realms.length?realms.map(r=>{
   const members=(r.members||[]).map(id=>world.settlements.find(s=>s.id===id)).filter(Boolean);
   const pop=members.reduce((a,s)=>a+s.people.filter(p=>p.alive).length,0);
@@ -346,16 +350,19 @@ function renderLog(){
 function renderTradeLedger(){
  const events=world.tradeEvents||[],resource=$('tradeFilter')?.value||'all',settlement=$('tradeSettlementFilter')?.value||'all';
  const filtered=events.filter(e=>(resource==='all'||e.giveA===resource||e.giveB===resource)&&(settlement==='all'||e.a===settlement||e.b===settlement));
- $('tradeSummary').textContent=`${events.length} completed barter deals recorded · ${filtered.length} match current filters · Currency not used`;
- $('tradeLedger').innerHTML=filtered.length?filtered.slice(0,160).map(e=>`<div class="logitem"><strong>${fmtDay(e.day)}</strong> · <b>${e.aName}</b> gives ${e.qtyA} ${e.labelA} <span class="muted">⇄</span> <b>${e.bName}</b> gives ${e.qtyB} ${e.labelB}<div class="small">Reference values at agreement: ${e.valueA} vs ${e.valueB} · Route ${e.distance} map tiles · No coins exchanged</div><button class="secondary followBtn" data-key="${[e.a,e.b].sort().join('|')}">Follow route</button></div>`).join(''):'<p class="small">No completed barter deals match these filters yet. Advance time to allow the settlements to negotiate exchanges.</p>';
+ $('tradeSummary').textContent=[`${events.length} completed barter deals recorded`,`${filtered.length} match current filters`,'Currency not used'].join(DOT);
+ // One side of the exchange per line, the arrow opening the second: as a single sentence the deal
+ // wrapped wherever it ran out of room, so `7 cut stone ⇄` ended one line and the second town
+ // began the next. The reference values stay in the small line under them, as they were.
+ $('tradeLedger').innerHTML=filtered.length?filtered.slice(0,160).map(e=>`<div class="logitem"><strong>${fmtDay(e.day)}</strong><div><b>${e.aName}</b> gives ${e.qtyA} ${e.labelA}</div><div><span class="muted">⇄</span> <b>${e.bName}</b> gives ${e.qtyB} ${e.labelB}</div><div class="small">Reference values at agreement: ${e.valueA} vs ${e.valueB} · Route ${e.distance} map tiles · No coins exchanged</div><button class="secondary followBtn" data-key="${[e.a,e.b].sort().join('|')}">Follow route</button></div>`).join(''):'<p class="small">No completed barter deals match these filters yet. Advance time to allow the settlements to negotiate exchanges.</p>';
  document.querySelectorAll('.followBtn').forEach(b=>b.addEventListener('click',()=>followCaravan(b.dataset.key)));
  const sel=$('tradeSettlementFilter'),prev=sel.value;sel.innerHTML='<option value="all">All settlements</option>'+world.settlements.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');if([...sel.options].some(o=>o.value===prev))sel.value=prev;
 }
-function renderSettlementLog(){const events=world.settlementEvents||[];const moves=events.filter(e=>e.text.startsWith('RELOCATED')).length,failed=events.filter(e=>e.text.startsWith('RELOCATION FAILED')).length,abandoned=events.filter(e=>e.text.startsWith('ABANDONED')).length;$('settlementLogSummary').textContent=`${moves} successful relocations · ${failed} failed relocation checks · ${abandoned} abandonments · ${events.length} recorded events`; $('settlementLog').innerHTML=events.length?events.map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · ${e.text}</div>`).join(''):'<p class="small">No relocations or abandonments recorded yet. Failed relocation checks will appear here once a settlement reaches the crisis threshold.</p>'}
+function renderSettlementLog(){const events=world.settlementEvents||[];const moves=events.filter(e=>e.text.startsWith('RELOCATED')).length,failed=events.filter(e=>e.text.startsWith('RELOCATION FAILED')).length,abandoned=events.filter(e=>e.text.startsWith('ABANDONED')).length;$('settlementLogSummary').textContent=[`${moves} successful relocations`,`${failed} failed relocation checks`,`${abandoned} abandonments`,`${events.length} recorded events`].join(DOT); $('settlementLog').innerHTML=events.length?events.map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · ${e.text}</div>`).join(''):'<p class="small">No relocations or abandonments recorded yet. Failed relocation checks will appear here once a settlement reaches the crisis threshold.</p>'}
 function renderMigration(){
  const events=world.migrationEvents||[];
  const totalIn=world.settlements.reduce((n,s)=>n+(s.immigrants||0),0),totalOut=world.settlements.reduce((n,s)=>n+(s.emigrants||0),0);
- $('migrationSummary').textContent=`${totalIn} arrivals · ${totalOut} departures · Net regional migration ${totalIn-totalOut} · ${events.length} recorded moves`;
+ $('migrationSummary').textContent=[`${totalIn} arrivals`,`${totalOut} departures`,`Net regional migration ${totalIn-totalOut}`,`${events.length} recorded moves`].join(DOT);
  $('migrationLedger').innerHTML=events.length?events.slice(0,120).map(e=>{const from=world.settlements.find(s=>s.id===e.from),to=world.settlements.find(s=>s.id===e.to);return `<div class="logitem"><strong>Day ${e.day}</strong> · ${e.name} (${e.occupation||'resident'}) moved from ${from?.name||e.from} to ${to?.name||e.to}<div class="small">Reason: ${e.reason}. The profession was ${e.professionNeeded?'needed at the destination':'not in current demand there'}.</div></div>`}).join(''):'<p class="small">No residents have migrated yet. Moves are triggered by serious food pressure and viable receiving communities.</p>';
 }
 // ── Reading the region: menus, settlement tabs and the chronicle ──────────────────────────────
@@ -376,7 +383,7 @@ function showRecordView(view){
 function renderRecordSummary(){
  const el=$('recordSummary');if(!el)return;
  const living=world.settlements.filter(s=>s.people.some(p=>p.alive));
- el.textContent=`${living.length} living of ${world.settlements.length} communities · ${(world.realms||[]).length} crowns, ${(world.wars||[]).length} at war · ${(world.tradeEvents||[]).length} recorded deals · ${(world.events||[]).length} daily events · ${(world.settlementEvents||[]).length} relocations and abandonments · ${(world.migrationEvents||[]).length} migrations`;
+ el.textContent=[`${living.length} living of ${world.settlements.length} communities`,`${(world.realms||[]).length} crowns, ${(world.wars||[]).length} at war`,`${(world.tradeEvents||[]).length} recorded deals`,`${(world.events||[]).length} daily events`,`${(world.settlementEvents||[]).length} relocations and abandonments`,`${(world.migrationEvents||[]).length} migrations`].join(DOT);
 }
 const INSPECT_VIEWS=['overview','economy','land','residents','register','chronicle'];
 let inspectTab='overview';
@@ -438,7 +445,7 @@ function selectSettlement(id){
  const place=$('inspect');if(place)place.textContent='';
  const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
  const resources=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]].map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);
- set('inspect-overview',`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${paved?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Grain units</span></div><div class="stat"><strong>${(s.produce||0).toFixed(0)}</strong><span>Roots, meat and fish</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div>`);
+ set('inspect-overview',`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${paved?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Grain units</span></div><div class="stat"><strong>${(s.produce||0).toFixed(0)}</strong><span>Roots, meat and fish</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)}</strong><span>Food produced (cumulative)</span></div><div class="stat"><strong>${(s.foodConsumedTotal||0).toFixed(0)}</strong><span>Food consumed (cumulative)</span></div><div class="stat"><strong>${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food spoiled (cumulative)</span></div></div>`);
  // The Economy tab is laid out as labelled blocks rather than prose: a wall of numbers in two
  // paragraphs was hard to scan. Indices and flows read as stat cards, the two harvest judgements
  // as one line of bold values, and the price history as a table.
@@ -481,7 +488,11 @@ function selectSettlement(id){
   '<h3 style="margin-top:12px">Local businesses</h3>',
   businesses.length?bizGroup('Stood at founding',founded)+bizGroup('Raised since',raised):'<p class="small">No businesses recorded here yet.</p>'
  ].join(''));
- set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
+ // The Residents tab was the page's only table: five columns cannot fit a 250 px column, so the
+ // last one sat behind a horizontal scrollbar and a two-line name stretched its row out of line
+ // with the rest. A resident is one row now, with the facts that had columns on a line beneath.
+ const residentRow=p=>`<div class="logitem"><strong>${p.name}</strong><div class="small">${p.race} · ${p.occupation} · age ${p.age} · health ${Math.round(p.health)}</div></div>`;
+ set('inspect-residents',`<h3>Residents</h3>${sample.map(residentRow).join('')}<p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
  set('inspect-register',renderRegister(s));
  set('inspect-chronicle',`<h3>Chronicle of ${s.name}</h3>${renderChronicle(s)}`);
  showInspectTab(inspectTab);
