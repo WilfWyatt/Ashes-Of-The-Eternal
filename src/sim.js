@@ -416,7 +416,6 @@ const GRAIN={
  secondary:.12,
  produceDays:60,   // a town stores at most sixty days of roots, meat and fish
  produceSpoil:.55, // roots, meat and fish keep about half a year, not the year grain keeps
- harvestCycle:90,         // after the grain is in, a town must hold this many days or it is in famine
  messengerRange:40,       // how far a hungry town's messenger will ride for grain
  emigrateHealth:55,       // a resident this healthy can leave a famine town; the weaker must stay
 };
@@ -426,21 +425,25 @@ GRAIN.sendReserve=GRAIN.hungry-10; // fifty days: the floor a donor keeps when a
 // line, the page fails at load instead of quietly shipping towns onto the trigger again.
 if(!(GRAIN.keep>GRAIN.hungry))throw new Error('GRAIN.keep must stand above GRAIN.hungry');
 if(!(GRAIN.sendReserve<GRAIN.hungry))throw new Error('GRAIN.sendReserve must stand below GRAIN.hungry');
-// A famine is declared by the harvest, so these three functions are the whole of what follows one:
-// a messenger, a sale, an emigration, and a recovery when the store is whole again.
+// The declaration happens at the harvest check and is reported as a harvest shortfall: a town whose
+// own store and fields cannot carry its people to the next harvest. It is not a claim that anyone
+// is hungry — over two centuries, none of 17,872 declared settlement-days was a day of short
+// rations or of an empty bowl — so the identifiers keep the historical word and the interface does
+// not use it. These three functions are the whole of what follows a declaration: a messenger, a
+// sale, an emigration, and a recovery when the store is whole again.
 function declareFamine(s,pop,cover,outlook){
  s.famineDays=1;s.famineDeaths=s.famineDeaths||0;
  s.famineStartedDay=world.day;s.famineCount=(s.famineCount||0)+1;world.famines=(world.famines||0)+1;
- s.history.push(`Day ${world.day}: the harvest is in with ${Math.floor(s.food)} grain and ${Math.floor(s.produce||0)} roots — ${Math.floor(cover)} days of food, and a year that expects ${Math.round((outlook||0)*100)}% of what ${pop} residents eat. Famine declared.`);
- log('food',`FAMINE DECLARED — ${s.name} brings in its harvest and cannot feed ${pop} residents to the next one (${Math.floor(cover)} days in store). A messenger rides out for grain.`);
+ s.history.push(`Day ${world.day}: the harvest is in with ${Math.floor(s.food)} grain and ${Math.floor(s.produce||0)} roots — ${Math.floor(cover)} days of food, and a year that expects ${Math.round((outlook||0)*100)}% of what ${pop} residents eat. Harvest shortfall declared.`);
+ log('food',`HARVEST SHORTFALL — ${s.name} brings in its harvest and cannot feed ${pop} residents to the next one (${Math.floor(cover)} days in store). A messenger rides out for grain.`);
  const shipped=messengerRelief(s,pop);
  if(shipped<=0)famineEmigration(s,pop);
  return shipped;
 }
 function endFamine(s){
- s.history.push(`Day ${world.day}: the famine ends after ${s.famineDays} days; ${s.famineDeaths||0} residents were buried.`);
- log('food',`The famine in ${s.name} is over after ${s.famineDays} days; ${s.famineDeaths||0} residents died of hunger.`);
- s.famineDays=0;s.famineEndedDay=world.day;
+ s.history.push(`Day ${world.day}: the harvest shortfall ends after ${s.famineDays} days; ${s.famineDeaths||0} residents were buried.`);
+ log('food',`The harvest shortfall in ${s.name} is over after ${s.famineDays} days; ${s.famineDeaths||0} residents died of hunger.`);
+ s.famineDays=0;
 }
 // The messenger goes to the nearest town with grain to spare, and buys what it can carry. The town
 // pays in tools and worked timber if it has any; a town with nothing to give is still fed, because a
@@ -467,7 +470,7 @@ function messengerRelief(s,pop){
   if(payPlanks>0){s.planks-=payPlanks;t.planks=(t.planks||0)+payPlanks;s.tradeOutBy.planks=(s.tradeOutBy.planks||0)+payPlanks;t.tradeInBy.planks=(t.tradeInBy.planks||0)+payPlanks;}
   const paid=payTools+payPlanks>0?`paid with ${payTools?`${payTools} tools`:''}${payTools&&payPlanks?' and ':''}${payPlanks?`${payPlanks} planks`:''}`:'given in kind, as the town had nothing to trade';
   s.history.push(`Day ${world.day}: a messenger reaches ${t.name}; ${Math.floor(qty)} grain comes back, ${paid}.`);
-  log('trade',`MESSENGER: ${t.name} sends ${Math.floor(qty)} grain to famine-struck ${s.name}, ${paid}.`);
+  log('trade',`MESSENGER: ${t.name} sends ${Math.floor(qty)} grain to ${s.name}, which cannot feed itself, ${paid}.`);
  }
  if(shipped<=0)log('trade',`${s.name} sends messengers for grain and finds none within reach; every neighbour is holding what it has.`);
  return shipped;
@@ -488,7 +491,7 @@ function famineEmigration(s,pop){
   s.people.splice(idx,1);migrant.home=dest.id;migrant.household=Math.floor(dest.people.length/3);
   s.population--;s.emigrants=(s.emigrants||0)+1;s.netMigration=(s.netMigration||0)-1;s.annualMigration=s.annualMigration||{year:Math.ceil(world.day/365),in:0,out:0};s.annualMigration.out++;
   dest.people.push(migrant);dest.population++;dest.immigrants=(dest.immigrants||0)+1;dest.netMigration=(dest.netMigration||0)+1;dest.annualMigration=dest.annualMigration||{year:Math.ceil(world.day/365),in:0,out:0};dest.annualMigration.in++;
-  const me={day:world.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,from:s.id,to:dest.id,reason:'famine: the healthiest leave for food'};
+  const me={day:world.day,person:migrant.id,name:migrant.name,occupation:migrant.occupation,from:s.id,to:dest.id,reason:'harvest shortfall: the healthiest leave for food'};
   world.migrationEvents=world.migrationEvents||[];world.migrationEvents.unshift(me);s.migrationEvents=s.migrationEvents||[];s.migrationEvents.push(me);dest.migrationEvents=dest.migrationEvents||[];dest.migrationEvents.push(me);
   moved++;
  }
@@ -1112,23 +1115,21 @@ function simulateDay(){
   const foodUsed=Math.min(s.food,foodNeed-produceUsed);s.food-=foodUsed;
   s.annualFoodLedger.consumed+=produceUsed+foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+produceUsed+foodUsed;
   const isFoodShort=(produceUsed+foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
-  // Short rations is the food state the map draws in amber, and it is a store, not a bowl: a town
-  // is on short rations while the food it holds cannot carry its people half a season. The line is
-  // GRAIN.pressure, the same one at which the town already asks its neighbours for grain, so the
-  // ring says what that rule is doing — nobody answered, or the answer was capped. The empty-bowl
-  // test below is hunger: it drains health, it arrives for a day or two before a harvest and then
-  // decays away, which made it a poor map state — it drew for 69 settlement-days in a five-seed
-  // century, because the store almost never reaches zero.
-  if(pop>0&&foodCover(s,pop)<GRAIN.pressure){s.rationDays=(s.rationDays||0)+1;if(s.rationDays===1)log('food',`${s.name} is on short rations on day ${w.day}; ${Math.floor(foodCover(s,pop))} days of food in store.`)}
-  else s.rationDays=0;
-  // Famine is a harvest judgement and nothing else. After the grain is in, a town counts what it
-  // holds against what it must eat before the next harvest: a store that cannot carry its people
-  // that far is in famine, declared then and there, whatever today's bowl looks like. A shortage
-  // alone is hunger, not a famine — it weakens people and it can kill, but it does not put the word
-  // on the town. The declaration sends a messenger for grain; if no neighbour has any to sell, the
-  // healthiest leave for somewhere that can take them, and the rest wait out the year.
+  // Short rations is what the map draws in amber: the days a town's store cannot carry its people
+  // half a season. The line is GRAIN.pressure, the same one at which the town already asks its
+  // neighbours for grain, so the ring says nobody answered. The empty-bowl test below is hunger.
+  const rationCover=foodCover(s,pop);
+  s.rationDays=pop>0&&rationCover<GRAIN.pressure?(s.rationDays||0)+1:0;
+  if(s.rationDays===1)log('food',`${s.name} is on short rations on day ${w.day}; ${Math.floor(rationCover)} days of food in store.`);
+  // The declaration is a judgement about the year, not about today. After the grain is in, a town
+  // counts what it holds plus what its fields will grow against what it must eat before the next
+  // harvest; a year that cannot carry its people is declared there and then, whatever today's bowl
+  // looks like. That is why a declared town can hold months of grain and still be short of a year:
+  // it is short of a harvest, not of a meal. Short rations is the store running down; hunger is the
+  // empty bowl below. The declaration sends a messenger for grain; if no neighbour has any to sell,
+  // the healthiest leave for somewhere that can take them, and the rest wait out the year.
   if(pop>0&&(s.famineDays||0)>0){
-   s.famineDays++;s.famineDaysTotal=(s.famineDaysTotal||0)+1;
+   s.famineDays++;
    if(s.famineOutlook>=1)endFamine(s);
   }else if(pop>0&&w.day%365===60&&s.famineOutlook<1){
    declareFamine(s,pop,foodCover(s,pop),s.famineOutlook);
@@ -1160,7 +1161,7 @@ function simulateDay(){
      const order=weak.slice().sort((a,b)=>(a.health||100)-(b.health||100));
      for(const p of order.slice(0,toll)){
       markDead(s,p);p.deathCause='famine';s.famineDeaths=(s.famineDeaths||0)+1;s.starvationDeaths++;s.annualFoodLedger.starvationDeaths++;w.famineDeaths=(w.famineDeaths||0)+1;
-      log('people',`${p.name} (${p.race}, age ${p.age}) of ${s.name} dies in the famine — cause: starvation.`);
+      log('people',`${p.name} (${p.race}, age ${p.age}) of ${s.name} dies of hunger — cause: starvation.`);
      }
     }
    }
@@ -1539,7 +1540,7 @@ function simulateDay(){
   if(s.population===0&&!s.abandoned){s.abandoned=true;s.abandonedDay=w.day;
    // An emptied site closes its famine here: the abandoned branch skips the recovery path, so a
    // town that starved out would otherwise still be reported as in famine forever.
-   if((s.famineDays||0)>0){s.famineDays=0;s.famineEndedDay=w.day;s.history.push(`Day ${w.day}: the famine ends with the site; no residents remain.`)}s.history.push(`Abandoned on day ${w.day}; no living residents remain at the site.`);log('settlement',`ABANDONED — ${s.name} has no living residents on day ${w.day}. Its buildings and claim to the land remain in the historical record.`);log('people',`${s.name} has become abandoned; its fields and buildings remain on the map.`);}
+   if((s.famineDays||0)>0){s.famineDays=0;s.history.push(`Day ${w.day}: the harvest shortfall ends with the site; no residents remain.`)}s.history.push(`Abandoned on day ${w.day}; no living residents remain at the site.`);log('settlement',`ABANDONED — ${s.name} has no living residents on day ${w.day}. Its buildings and claim to the land remain in the historical record.`);log('people',`${s.name} has become abandoned; its fields and buildings remain on the map.`);}
   s.housing=Math.ceil(s.population/3);
   s.housingCapacity=Math.max(s.housingCapacity,s.population+Math.max(0,Math.ceil(s.initialPopulation*.16)));
   // Capacity scales with actual population, and any surplus beyond safe storage is lost rather than compounding forever.

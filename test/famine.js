@@ -81,7 +81,7 @@ for (let i = 0; i < 90 && town.famineDays; i++) {
 }
 console.log(`after relief: ${town.famineDays ? 'still running after 90 days' : 'ended'}; recorded ${famineDays} days and ${town.famineDeaths} dead`);
 assert(town.famineDays === 0, 'the famine did not end when grain arrived');
-assert(town.history.some(h => /famine ends/.test(h)), 'the end of the famine was not recorded in the settlement history');
+assert(town.history.some(h => /shortfall ends/.test(h)), 'the end of the harvest shortfall was not recorded in the settlement history');
 const survivors = town.people.filter(p => p.alive).length;
 assert(survivors < before, 'the famine cost no residents at all');
 assert(town.emigrants > 0, 'nobody left the famine town for the neighbour that had grain');

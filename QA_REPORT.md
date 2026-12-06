@@ -1,4 +1,4 @@
-# QA Report — Foundation 13.42
+# QA Report — Foundation 13.43
 
 - Source patch applied to 13.5.
 - JavaScript syntax check: see accompanying build validation.
@@ -710,3 +710,9 @@ New constants: `GRAIN.harvestCycle = 90`, `messengerRange = 40`, `emigrateHealth
 **Measured** (five seeds, settlement-days): shortage 0 / 69 / 0 in the windows 0→10, 10→50, 50→100 became 4,775 (3.3%) / 7,567 (1.3%) / 6,265 (0.9%) — 18,607 in total against 69, or 1.3% of 1,423,873 occupied settlement-days, beside famine at 4.2% and fever at 8.4%. Across the century per seed: ETERNAL-001 3,541, ASHEN-42 4,847, STORMHOLD-7 2,427, GREENVALE-3 4,059, IRONMOOR-9 3,733.
 **Observation, not fixed.** On GREENVALE-3 every famine settlement-day (211, 2,087 and 12,495) was a day the town held more than thirty days of food, so the red ring marks a projected year rather than hunger. Left for its own pass.
 **Checks.** `node build.js` idempotent at `98c65d3101b391b54c2fa9728377a502`; `node test/sim.js ETERNAL-001` still matches `GOLDEN` (448 · 21/21 · 7 · 267 · 934 · 20/0); `node test/panels.js` and `node test/famine.js` pass; all five seeds re-recorded, and a repeat year-10 run reports no movement. Not verified: the page in a browser.
+
+## Foundation 13.43 — 13.42 reviewed, and the famine ring renamed as a harvest shortfall
+**Review.** Three deletions and one tidy. `GRAIN.harvestCycle` (defined, never read), `famineDaysTotal` (incremented, never read) and `famineEndedDay` (written twice, read never; the history entry already carries the day) are gone. The rationing test now reads `foodCover` once, sets `rationDays` in one condition and logs from a plain `if(s.rationDays===1)`, instead of calling `foodCover` twice and nesting the log inside the branch. Measured state is unchanged.
+**The ring, counted.** Famine settlement-days by food cover, two centuries: GREENVALE-3 14,793 — under 60 days 479, 60–90 11,991, 90–180 2,249, above 180 74; ETERNAL-001 3,079 — under 60 68, 60–90 2,577, 90–180 434. None under 45 days, none on short rations, none on a day the town ate short, on either seed. Declarations: 48 and 20, none below 60 days of cover.
+**Decision.** Making famine mean hunger would remove the state rather than fix it: 0 of 17,872 declared settlement-days were hungry. The declaration measures the year (store plus expected crop against need to the next harvest), so it is a harvest shortfall and is renamed as one in every player-facing string — key, pill, stat grid, chronicle header, Economy tab, and the declared/ended/site-lost/messenger events. The death log now says "dies of hunger". Internal identifiers keep the historical word, with the comment at `declareFamine` saying what the state measures and why the interface no longer uses it.
+**Checks.** `node build.js` idempotent at `65c82a968408bfbfb940dc0b84e91a54`; `node test/sim.js ETERNAL-001` still matches `GOLDEN` (448 · 21/21 · 7 · 267 · 934 · 20/0); `node test/panels.js` and `node test/famine.js` pass; year-10 measurement matches the 13.42 baseline exactly on all five seeds, so no baseline was re-recorded. Not verified: the page in a browser.
