@@ -2013,7 +2013,7 @@ function renderMapLegend(){
  const realms=world.realms||[];
  if(realms.length)for(const r of realms)parts.push(sw(`background:${r.colour}`,`${r.name} · ${r.members.length} town${r.members.length===1?'':'s'}`));
  else parts.push('<span>No crown holds ground yet</span>');
-   parts.push(title('State'),sw('background:none;border:2px dashed #e3b155;border-radius:50%','Food shortage'),sw('background:none;border:3px solid #e2683f;border-radius:50%','Harvest shortfall'),sw('background:none;border:2px dotted #b48ce0;border-radius:50%','Fever'),sw('background:none;border:2px dashed #d88773;border-radius:50%','Contested, in the rival crown colour'));
+   parts.push(title('State'),sw('background:none;border:3px solid #e3b155;border-radius:50%','Food shortage'),sw('background:none;border:2px dashed #e2683f;border-radius:50%','Harvest shortfall'),sw('background:none;border:2px dotted #b48ce0;border-radius:50%','Fever'),sw('background:none;border:2px dashed #d88773;border-radius:50%','Contested, in the rival crown colour'));
  el.innerHTML=parts.join('');
 }
 // Text on the map gets a dark halo rather than a plate behind it: terrain colours are too varied
@@ -2123,11 +2123,13 @@ function draw(){
   // Pressure is drawn as rings around the town rather than pips beside it: a 3px dot disappeared at
   // 1× on a busy map, and a ring cannot be mistaken for a tile mark. The radii are spaced so none of
   // them touches the gold selection ring at +3.5, and the dash says the same thing as the colour, so
-  // a shortage ring on a selected town still reads as two rings.
+  // a shortage ring on a selected town still reads as two rings. Short rations is the stronger mark —
+  // solid and 3px, a town running its store out — and a harvest shortfall the quieter one, dashed and
+  // 2px, because it marks a projected year rather than a hungry town.
   if(MAP_LAYERS.pressure&&living){
    const ring=(gap,colour,width,dash)=>{ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.beginPath();ctx.arc(x,y,radius+gap,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])};
-   if((s.famineDays||0)>0)ring(9,'#e2683f',3,[]);
-   else if((s.rationDays||0)>0)ring(9,'#e3b155',2,[4,3]);
+   if((s.rationDays||0)>0)ring(9,'#e3b155',3,[]);
+   else if((s.famineDays||0)>0)ring(9,'#e2683f',2,[4,3]);
    if((s.epidemicDays||0)>0)ring(12,'#b48ce0',2,[2,2]);
    const rival=contestedRealm(s);
    if(rival)ring(15,rival.colour,2,[6,4]);
