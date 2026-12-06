@@ -580,3 +580,22 @@ One thing worth knowing when forcing state for a screenshot: the stat grid is on
 **One thing that was not simplification.** The key labelled the contested ring as a fixed salmon, but the map has always drawn it in the *rival crown's* colour, so the swatch named a colour the layer never paints. That entry now reads "Contested, in the rival crown colour". Nothing else in the drawing changed: radii +9/+12/+15, famine solid 3px, shortage dashed amber, fever dotted violet, contested dashed in the rival's colour, selection ring inside at +3.5.
 
 **Verification.** This pass touches only drawing. `node build.js` twice identical at `22a988366a3b44b5c79c2e8a0eedea22`, `node test/panels.js` and `node test/famine.js` pass, and `node test/sim.js ETERNAL-001` still matches `GOLDEN` exactly (roads 448, paved 21/21, smithies 7, tools 267, population 934, famines 20/0). The rings were not re-screenshotted: their geometry and colours are the ones 13.39 verified in `artifacts/pressure-1x.png`, `pressure-2x.png` and `pressure-shortage-2x.png`.
+
+## Measurement harness — five seeds at years 10, 50 and 100
+
+**Why it exists.** `node test/sim.js` is the gate: it runs a seed for a century and compares eleven numbers against `GOLDEN`. That is the right shape for refusing a bad pass and the wrong shape for judging one — it costs two minutes a seed, it reads one seed at a time, and it only looks at the end. Every five-seed balance table in this document was produced by hand-run probes, which is why so few passes were measured twice.
+
+**What it does.** `node test/measure.js` runs the five recorded seeds and prints a table at each checkpoint — population, living towns, tools, smithies, granaries, road tiles, paved routes, famines and famine deaths, towns currently hungry, in shortage, fevered and contested, wars and battles, war deaths, realms. Three checkpoints cost no more than one: a seed advances once to year 100 and the metrics are read on the way, so a half-century answer is a mid-run reading rather than a second run.
+
+```
+node test/measure.js                 measure, then diff against test/measure-baseline.json
+node test/measure.js --record        accept what is measured now as the new baseline
+node test/measure.js --upto=10       stop after year 10 — about a tenth of the work
+node test/measure.js ASHEN-42        one seed
+```
+
+**Cost, measured on a two-core machine.** One seed to year 100 is 73 s; two at a time 106–126 s; all five at year 10 is 31 s. The pool is now `min(3, cores)` because the first attempt at three at a time on two cores was killed by a five-minute shell limit before it printed anything — oversubscribing cost more wall clock than pairing the seeds. On a normal machine the whole five-seed run should come in around four minutes; here it was recorded two or three seeds at a time, which is why `--record` merges per seed per checkpoint rather than rewriting the file.
+
+**It agrees with the gate.** Every year-100 row reproduces `GOLDEN` exactly: ETERNAL-001 934 people, 266.7 tools, 448 road tiles, 7 smithies, 9 granaries, 20 famines and 0 famine deaths; ASHEN-42 1,349 / 385.5 / 512 / 8 / 10 / 48 / 0; STORMHOLD-7 1,076 / 276.6 / 606 / 6 / 10 / 37 / 0; GREENVALE-3 784 / 231.0 / 536 / 5 / 8 / 48 / 0; IRONMOOR-9 802 / 248.1 / 448 / 7 / 9 / 36 / 0. Nothing in this pass touches the simulation.
+
+**Two things it shows already.** The pressure layer does light up from real state, not only from the states I forced for the 13.39 screenshots: one town is hungry at year 50 on ETERNAL-001 and at year 50 on GREENVALE-3 and IRONMOOR-9, and ETERNAL-001 carries three fevered towns at year 100. And no seed is in food *shortage* at any of the three checkpoints — every town either covers its grain or is already declared hungry. That is a snapshot answer, not a census: a shortage lasting days between checkpoints is invisible here, which is the next thing this instrument should count.
