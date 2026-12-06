@@ -1,4 +1,4 @@
-# Ashes of the Eternal Crown — Foundation 13.6
+# Ashes of the Eternal Crown — Foundation 13.40
 
 Industrial-chain revision. This build removes a woodland-only bottleneck from charcoal investment, prioritises viable metalworking at ore settlements, and allows the mine/charcoal/smelter workforce to be staffed when food reserves are secure. Ore, charcoal, metal bars and construction materials remain real inventories; no metal is created for free.
 

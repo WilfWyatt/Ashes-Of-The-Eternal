@@ -1,4 +1,4 @@
-# QA Report — Foundation 13.6
+# QA Report — Foundation 13.40
 
 - Source patch applied to 13.5.
 - JavaScript syntax check: see accompanying build validation.
