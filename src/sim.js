@@ -233,7 +233,7 @@ function generate(seedText,W){
   const culture=cultures[Math.floor(sr()*cultures.length)],race=races[Math.floor(sr()*races.length)];
   const name=makeName(sr,'settlement',{culture,race,used:usedNames});
   const population=kind==='town'?Math.floor(70+sr()*45):kind==='village'?Math.floor(35+sr()*38):Math.floor(16+sr()*25);
-  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0,produce:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0,produce:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1,produce:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.max(12,Math.round(population*.25)),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,produce:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
+  return {id:'settlement-'+i,name,culture,dominantRace:race,kind,x:t.x,y:t.y,originX:t.x,originY:t.y,relocations:0,stageChanges:0,tradeIn:0,tradeOut:0,tradeValue:0,tradeInBy:{food:0,wood:0,stone:0,ore:0,produce:0},tradeOutBy:{food:0,wood:0,stone:0,ore:0,produce:0},market:{food:1,wood:1,stone:1,ore:1,planks:1,charcoal:1,cutStone:1,metalBars:1,tools:1,furniture:1,produce:1},population,initialPopulation:population,food:Math.round(population*(180+sr()*30)),wood:Math.round(population*.8),stone:Math.max(12,Math.round(population*.25)),ore:Math.round(sr()*8),planks:0,charcoal:0,cutStone:0,metalBars:0,tools:0,furniture:0,produce:0,goodsCapacity:Math.max(20,population*5),coin:Math.round(population*(2+sr()*4)),fields:Math.max(2,Math.round(population/12)),farmers:0,loggers:0,miners:0,craftspeople:0,traders:0,guards:0,dependants:0,people:[],businesses:[],foodShortageDays:0,foodShortageHistory:[],rationDays:0,starvationDeaths:0,immigrants:0,emigrants:0,history:[],siteScore:t.score};
  });
  // Settlement names are made unique inside the world by the generator itself.
  // Generate individuals and households, with essential labour weighted by local geography.
@@ -1112,6 +1112,15 @@ function simulateDay(){
   const foodUsed=Math.min(s.food,foodNeed-produceUsed);s.food-=foodUsed;
   s.annualFoodLedger.consumed+=produceUsed+foodUsed;s.foodConsumedTotal=(s.foodConsumedTotal||0)+produceUsed+foodUsed;
   const isFoodShort=(produceUsed+foodUsed+0.001<foodNeed);s.foodShortageHistory=s.foodShortageHistory||[];s.foodShortageHistory.push(isFoodShort);if(s.foodShortageHistory.length>90)s.foodShortageHistory.shift();
+  // Short rations is the food state the map draws in amber, and it is a store, not a bowl: a town
+  // is on short rations while the food it holds cannot carry its people half a season. The line is
+  // GRAIN.pressure, the same one at which the town already asks its neighbours for grain, so the
+  // ring says what that rule is doing — nobody answered, or the answer was capped. The empty-bowl
+  // test below is hunger: it drains health, it arrives for a day or two before a harvest and then
+  // decays away, which made it a poor map state — it drew for 69 settlement-days in a five-seed
+  // century, because the store almost never reaches zero.
+  if(pop>0&&foodCover(s,pop)<GRAIN.pressure){s.rationDays=(s.rationDays||0)+1;if(s.rationDays===1)log('food',`${s.name} is on short rations on day ${w.day}; ${Math.floor(foodCover(s,pop))} days of food in store.`)}
+  else s.rationDays=0;
   // Famine is a harvest judgement and nothing else. After the grain is in, a town counts what it
   // holds against what it must eat before the next harvest: a store that cannot carry its people
   // that far is in famine, declared then and there, whatever today's bowl looks like. A shortage
@@ -1130,15 +1139,14 @@ function simulateDay(){
    // six weeks, which gives the famine its own mortality instead of burying the whole town before
    // the famine is even declared.
    for(const p of alive)p.health=Math.max(0,p.health-(deficit/Math.max(1,pop))*1.2);
-   if(s.foodShortageDays===1||s.foodShortageDays%7===0)log('food',`${s.name} has a food shortage on day ${w.day}; ${Math.floor(s.food)} food units remain.`);
-   // A shortage that runs on becomes a famine. The stores are gone, the weakest eat last, and
-   // the settlement records what it buried before the next harvest came in.
-   // Ten days, not thirty: outright hunger drains a resident's health fast enough to kill inside
-   // a fortnight, so a month-long threshold would have been passed only by towns whose people
-   // were already dead.
-   // One famine a year at most: a town that has just buried its dead in a hungry season does not
-   // declare a second famine six weeks later, and without this a town in chronic hunger reported
-   // twenty-five separate famines for what was one long crisis.
+   if(s.foodShortageDays===1||s.foodShortageDays%7===0)log('food',`${s.name} has nothing left to eat on day ${w.day}.`);
+   // Hunger only kills inside a famine the harvest has already declared: there is no ten-day
+   // promotion from shortage to famine any more, so this block pays the toll of a declaration made
+   // at the harvest check. A hungry town that is not in famine loses health instead, and only a
+   // resident drained to nothing dies outright. One famine a year at most: a town that has just
+   // buried its dead in a hungry season does not declare a second famine six weeks later, and
+   // without this a town in chronic hunger reported twenty-five separate famines for what was one
+   // long crisis.
    if((s.famineDays||0)>0){
     if(w.day%7===0){
      // Children and those past working age die at a rate set by how far short the day's grain fell.

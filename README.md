@@ -1,4 +1,4 @@
-# Ashes of the Eternal Crown — Foundation 13.41
+# Ashes of the Eternal Crown — Foundation 13.42
 
 Industrial-chain revision. This build removes a woodland-only bottleneck from charcoal investment, prioritises viable metalworking at ore settlements, and allows the mine/charcoal/smelter workforce to be staffed when food reserves are secure. Ore, charcoal, metal bars and construction materials remain real inventories; no metal is created for free.
 
@@ -628,3 +628,28 @@ node test/measure.js ASHEN-42        one seed
 **Cost.** A day-at-a-time tally is a few million trivial comparisons and does not show up: one seed to year 100 took 65 s here and all five took 238 s at a pool of two on this two-core box, against 73 s and roughly the same for the snapshot-only version. `test/measure-baseline.json` grew from 6,543 to 8,430 bytes and from 21 to 26 fields per checkpoint, so a balance pass that changes how often pressure fires shows up in the drift diff as, for instance, `year 50 · ETERNAL-001 · famineDays: 1032 → 1180 (+148)`.
 
 **Checks.** `node build.js` twice identical at `5f6563ad4e75c239e0e637574189e168`. `node test/sim.js ETERNAL-001` matches `GOLDEN` (roads 448, paved 21/21, smithies 7, tools 267, population 934, famines 20/0). `node test/panels.js` and `node test/famine.js` pass. All five seeds were recorded in one uninterrupted 238 s run, and a second year-10 run of ASHEN-42 and GREENVALE-3 reported "Every measured field matches", which now includes the five pressure fields — the tally is deterministic, not merely plausible. Not verified: the page in a browser (this pass touches one debug export and no drawing).
+
+## Foundation 13.42 — the amber ring means short rations, not an empty bowl
+
+**The question.** 13.41 counted 69 settlement-days of shortage across five centuries and 1,423,873 occupied settlement-days, every one of them on GREENVALE-3 between years 10 and 50. Was the ten-day promotion rule swallowing the state, or the harvest declaration?
+
+**Neither, and the first of them no longer exists.** A day-at-a-time probe of GREENVALE-3 — the only seed that produced a shortage day at all — found no settlement-day that was both short and in famine: the two states never once overlapped, so the red ring was never hiding the amber one. The ten-day promotion from shortage to famine is not in the code either. It went when famine became a harvest judgement (`w.day%365===60` with `famineOutlook<1`), and the block that remains pays the mortality of a famine already declared. The comment above it still described the promotion, so the comment now describes what the code does.
+
+**What swallows the state is the trigger.** `isFoodShort` asks whether today's bowl came up short, not whether the town is short of food. Over that seed's 10→50 window the bowl was empty on 45 settlement-days out of 116,800 (0.04%); a grain shipment arrived on about 4% of days; 22% of days sat inside a harvest window; the store was under fifteen days of cover on 0.1% of days. A town reaches the amber state only in the day or two before a harvest, and the flag then decays by one a day — which is exactly how 69 arose: 37 onsets, a few days of tail on each.
+
+**The change.** Short rations is now a state the simulation owns: `s.rationDays` counts consecutive days a living settlement holds under `GRAIN.pressure` — 45 days of grain plus the second kitchen — and resets to zero the day it recovers. That is the same line the town already uses when it asks a neighbour for grain, so the amber ring now says what that rule is doing: no neighbour answered, or the answer was capped at `GRAIN.emergencyShipment`. The empty-bowl test is untouched and keeps its own job — health drain, famine mortality and the outright starvation deaths stay keyed to it — and the map, the stat grid and the harness all read the ring from the ration state. Two log lines move with it: going onto short rations is recorded once per run, and the old weekly "food shortage" line now says plainly that the town has nothing left to eat.
+
+**Measured, before and after** (five seeds, settlement-days; famine still counted before shortage, as the map rings them):
+
+| window | occupied | famine | shortage 13.41 | shortage 13.42 |
+| --- | --- | --- | --- | --- |
+| 0→10 | 142,723 | 3,034 | 0 | 4,775 (3.3%) |
+| 10→50 | 569,400 | 11,990 | 69 | 7,567 (1.3%) |
+| 50→100 | 711,750 | 44,126 | 0 | 6,265 (0.9%) |
+| all | 1,423,873 | 59,150 | 69 (0.005%) | 18,607 (1.3%) |
+
+Every seed now produces the state in every window: 3,541 settlement-days on ETERNAL-001, 4,847 on ASHEN-42, 2,427 on STORMHOLD-7, 4,059 on GREENVALE-3 and 3,733 on IRONMOOR-9. The ring is still the rarest of the four — famine holds 4.2% of occupied settlement-days and fever 8.4% — but it is now the state it claims to be, a town running its store down, rather than one bad evening repeated a few times a century.
+
+**One thing the probe found that this pass does not fix.** On GREENVALE-3 every famine settlement-day in all three windows (211, 2,087 and 12,495) was a day the town held more than thirty days of food. Famine is the annual outlook — can this town grow its own year? — so its red ring is drawn over towns that are not hungry. That is the same kind of naming fault the amber ring had, and it is a separate pass rather than something to fold into this one.
+
+**Checks.** `node build.js` twice identical at `98c65d3101b391b54c2fa9728377a502`. `node test/sim.js ETERNAL-001` matches `GOLDEN` exactly — roads 448, paved 21/21, smithies 7, tools 267, population 934, famines 20/0 — so nothing in the simulation moved; the new field is written by the day and read only by the map and the instrument. `node test/panels.js` and `node test/famine.js` pass. All five seeds were re-recorded in three batches (92 s, 93 s, 69 s at a pool of two on this two-core box), and a repeat year-10 run of ASHEN-42 and GREENVALE-3 reports "Every measured field matches", so the new tally is deterministic. Not verified: the page in a browser. The new predicate is exercised by the harness on all five seeds; the drawing itself was not looked at.

@@ -26,7 +26,7 @@
     "foodWasted": 497505,
     "occupiedDays": 29200,
     "famineDays": 211,
-    "shortageDays": 0,
+    "shortageDays": 987,
     "feverDays": 2595,
     "contestedDays": 7300
    },
@@ -54,7 +54,7 @@
     "foodWasted": 146210,
     "occupiedDays": 29200,
     "famineDays": 542,
-    "shortageDays": 0,
+    "shortageDays": 837,
     "feverDays": 1230,
     "contestedDays": 14600
    },
@@ -71,7 +71,7 @@
     "paved": 21,
     "famines": 1,
     "famineDeaths": 0,
-    "shortages": 0,
+    "shortages": 1,
     "hunger": 0,
     "fever": 0,
     "wars": 1,
@@ -82,7 +82,7 @@
     "foodWasted": 191894,
     "occupiedDays": 25923,
     "famineDays": 221,
-    "shortageDays": 0,
+    "shortageDays": 515,
     "feverDays": 0,
     "contestedDays": 3650
    },
@@ -99,7 +99,7 @@
     "paved": 27,
     "famines": 5,
     "famineDeaths": 0,
-    "shortages": 0,
+    "shortages": 1,
     "hunger": 0,
     "fever": 1,
     "wars": 1,
@@ -110,7 +110,7 @@
     "foodWasted": 201250,
     "occupiedDays": 29200,
     "famineDays": 1398,
-    "shortageDays": 0,
+    "shortageDays": 1464,
     "feverDays": 1147,
     "contestedDays": 14600
    },
@@ -138,7 +138,7 @@
     "foodWasted": 399951,
     "occupiedDays": 29200,
     "famineDays": 662,
-    "shortageDays": 0,
+    "shortageDays": 972,
     "feverDays": 0,
     "contestedDays": 7300
    }
@@ -168,7 +168,7 @@
     "foodWasted": 1409422,
     "occupiedDays": 146000,
     "famineDays": 2298,
-    "shortageDays": 69,
+    "shortageDays": 3231,
     "feverDays": 11370,
     "contestedDays": 36500
    },
@@ -196,7 +196,7 @@
     "foodWasted": 209782,
     "occupiedDays": 146000,
     "famineDays": 5591,
-    "shortageDays": 0,
+    "shortageDays": 1809,
     "feverDays": 6327,
     "contestedDays": 73000
    },
@@ -224,7 +224,7 @@
     "foodWasted": 268807,
     "occupiedDays": 128123,
     "famineDays": 1253,
-    "shortageDays": 0,
+    "shortageDays": 2114,
     "feverDays": 7932,
     "contestedDays": 18250
    },
@@ -252,7 +252,7 @@
     "foodWasted": 319080,
     "occupiedDays": 146000,
     "famineDays": 3706,
-    "shortageDays": 0,
+    "shortageDays": 3730,
     "feverDays": 10965,
     "contestedDays": 73000
    },
@@ -280,7 +280,7 @@
     "foodWasted": 530589,
     "occupiedDays": 146000,
     "famineDays": 2176,
-    "shortageDays": 0,
+    "shortageDays": 1458,
     "feverDays": 6210,
     "contestedDays": 36500
    }
@@ -310,7 +310,7 @@
     "foodWasted": 2287083,
     "occupiedDays": 292000,
     "famineDays": 14793,
-    "shortageDays": 69,
+    "shortageDays": 4059,
     "feverDays": 24007,
     "contestedDays": 73000
    },
@@ -327,7 +327,7 @@
     "paved": 28,
     "famines": 36,
     "famineDeaths": 0,
-    "shortages": 0,
+    "shortages": 3,
     "hunger": 0,
     "fever": 0,
     "wars": 4,
@@ -338,7 +338,7 @@
     "foodWasted": 702368,
     "occupiedDays": 292000,
     "famineDays": 13832,
-    "shortageDays": 0,
+    "shortageDays": 3733,
     "feverDays": 23265,
     "contestedDays": 146000
    },
@@ -366,7 +366,7 @@
     "foodWasted": 723695,
     "occupiedDays": 255873,
     "famineDays": 3079,
-    "shortageDays": 0,
+    "shortageDays": 3541,
     "feverDays": 22206,
     "contestedDays": 36500
    },
@@ -394,7 +394,7 @@
     "foodWasted": 2552352,
     "occupiedDays": 292000,
     "famineDays": 14727,
-    "shortageDays": 0,
+    "shortageDays": 4847,
     "feverDays": 29242,
     "contestedDays": 146000
    },
@@ -422,7 +422,7 @@
     "foodWasted": 1690800,
     "occupiedDays": 292000,
     "famineDays": 12719,
-    "shortageDays": 0,
+    "shortageDays": 2427,
     "feverDays": 20910,
     "contestedDays": 73000
    }

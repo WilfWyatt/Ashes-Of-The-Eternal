@@ -31,7 +31,7 @@ function tally(w) {
     if (s.abandoned) continue;
     pressure.occupiedDays++;
     if ((s.famineDays || 0) > 0) pressure.famineDays++;
-    else if (s.foodShortageDays > 0) pressure.shortageDays++;
+    else if ((s.rationDays || 0) > 0) pressure.shortageDays++;
     if ((s.epidemicDays || 0) > 0) pressure.feverDays++;
     if ((s.contestedBy || []).length) pressure.contestedDays++;
   }
@@ -55,7 +55,7 @@ function sample(w) {
     paved: routes.filter(r => r.paved).length,
     famines: w.famines || 0,
     famineDeaths: w.famineDeaths || 0,
-    shortages: count(s => s.foodShortageDays > 0),
+    shortages: count(s => (s.rationDays || 0) > 0),
     hunger: count(s => (s.famineDays || 0) > 0),
     fever: count(s => (s.epidemicDays || 0) > 0),
     wars: w.warsDeclared || 0,
