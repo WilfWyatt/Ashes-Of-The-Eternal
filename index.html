@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#171b18">
-<title>Ashes of the Eternal Crown — World Simulator Foundation 13.40 — People &amp; Migration Chronicle</title>
+<title>Ashes of the Eternal Crown — World Simulator Foundation 13.41 — People &amp; Migration Chronicle</title>
 <style>
 :root{--bg:#171b18;--panel:#242923;--panel2:#2d332b;--ink:#eee6d2;--muted:#b6b09e;--gold:#d9b86c;--line:#4c5144;--green:#81956b;--red:#d88773;--blue:#6fa6c2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30372c 0,#171b18 58%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:1px solid #716744;background:#5a4c2e;color:#fff1cf;padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer;touch-action:manipulation}button.secondary{background:#343b31;border-color:#5a6253;color:var(--ink)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:not-allowed}
@@ -16,7 +16,7 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 </style>
 </head>
 <body>
-<header><div class="kicker">Ashes of the Eternal Crown · World Simulator Foundation 13.40</div><h1>The Living Region</h1><div class="subtitle">Living settlements · Autonomous investment · Household demand · Resource balance</div></header>
+<header><div class="kicker">Ashes of the Eternal Crown · World Simulator Foundation 13.41</div><h1>The Living Region</h1><div class="subtitle">Living settlements · Autonomous investment · Household demand · Resource balance</div></header>
 <main>
 <section class="panel mapPanel">
 <h2>Generated region</h2>
@@ -110,7 +110,7 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 <div id="inspect-chronicle" class="inspectView" hidden></div>
 </section>
 </main>
-<footer>World Simulator Foundation 13.40 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
+<footer>World Simulator Foundation 13.41 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
 <script>
 (() => {
 'use strict';
@@ -2421,7 +2421,7 @@ $('importFile').addEventListener('change',async e=>{
 });
 $('export').addEventListener('click',()=>{const data={seed:world.seedText,seedText:world.seedText,seedHash:world.seed,width:world.W,height:world.H,W:world.W,H:world.H,day:world.day,tiles:world.tiles,settlements:world.settlements.map(s=>({...s})),checks:world.checks,events:world.events,settlementEvents:world.settlementEvents,tradeEvents:world.tradeEvents,migrationEvents:world.migrationEvents,initial:world.initial,nextPersonId:world.nextPersonId,selectedId:world.selectedId};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`ashes-living-region-${world.seedText.replace(/[^a-z0-9_-]/gi,'_')}.json`;a.click();URL.revokeObjectURL(url)});
 
-window.__ashesDebug={getWorld:()=>world,advance,regenerate:run,buildFacility,facilityCount,FACILITIES,autonomousInvestment,setRunning,clockTick,caravanRoutes,followCaravan,routePathFor,raceProfile,granaryCapacityFor,showRecordView,showInspectTab,selectSettlement,chronicleEntries,registerEntries,setMapLayer,MAP_LAYERS,mapView,zoomMap,resetMapView,territoryOwners,mapSignature,contestedRealm};
+window.__ashesDebug={getWorld:()=>world,advance,simulateDay,regenerate:run,buildFacility,facilityCount,FACILITIES,autonomousInvestment,setRunning,clockTick,caravanRoutes,followCaravan,routePathFor,raceProfile,granaryCapacityFor,showRecordView,showInspectTab,selectSettlement,chronicleEntries,registerEntries,setMapLayer,MAP_LAYERS,mapView,zoomMap,resetMapView,territoryOwners,mapSignature,contestedRealm};
 run();
 })();
 </script>

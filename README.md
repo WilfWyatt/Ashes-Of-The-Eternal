@@ -1,4 +1,4 @@
-# Ashes of the Eternal Crown — Foundation 13.40
+# Ashes of the Eternal Crown — Foundation 13.41
 
 Industrial-chain revision. This build removes a woodland-only bottleneck from charcoal investment, prioritises viable metalworking at ore settlements, and allows the mine/charcoal/smelter workforce to be staffed when food reserves are secure. Ore, charcoal, metal bars and construction materials remain real inventories; no metal is created for free.
 
@@ -599,3 +599,32 @@ node test/measure.js ASHEN-42        one seed
 **It agrees with the gate.** Every year-100 row reproduces `GOLDEN` exactly: ETERNAL-001 934 people, 266.7 tools, 448 road tiles, 7 smithies, 9 granaries, 20 famines and 0 famine deaths; ASHEN-42 1,349 / 385.5 / 512 / 8 / 10 / 48 / 0; STORMHOLD-7 1,076 / 276.6 / 606 / 6 / 10 / 37 / 0; GREENVALE-3 784 / 231.0 / 536 / 5 / 8 / 48 / 0; IRONMOOR-9 802 / 248.1 / 448 / 7 / 9 / 36 / 0. Nothing in this pass touches the simulation.
 
 **Two things it shows already.** The pressure layer does light up from real state, not only from the states I forced for the 13.39 screenshots: one town is hungry at year 50 on ETERNAL-001 and at year 50 on GREENVALE-3 and IRONMOOR-9, and ETERNAL-001 carries three fevered towns at year 100. And no seed is in food *shortage* at any of the three checkpoints — every town either covers its grain or is already declared hungry. That is a snapshot answer, not a census: a shortage lasting days between checkpoints is invisible here, which is the next thing this instrument should count.
+
+## Foundation 13.41 — the pressure layer counted, not photographed
+
+**The gap this closes.** The harness could say what was true on three days. On ETERNAL-001 at year 100 that meant "three towns have fever" and "no town is in shortage", and nothing about whether those states appear for a week or a generation, or whether the amber ring had ever drawn at all outside a screenshot I forced by hand. Pressure is a rate, and three snapshots cannot measure a rate.
+
+**What it counts.** Every simulated day, each occupied settlement is asked the same four questions the map asks it — famine, shortage, fever, contested — and the answers are summed as **settlement-days**: one settlement, one day. The snapshots stay as they were; the new columns sit underneath them and are reported per window (0→10, 10→50, 50→100), derived by subtracting consecutive checkpoints so a full run does not triple-count its first decade. Abandoned ground is outside the denominator and cannot be in a state. Famine is counted before shortage, exactly as `draw()` rings a town, so no settlement-day is counted twice and each tally says what the layer would have shown that day.
+
+**How it steps.** `advance(n)` renders once after the loop, so stepping it 36,500 times to sample every day would mean 36,500 renders — more wall clock than the century itself. `simulateDay` is now exported on `window.__ashesDebug` and the per-seed worker calls it directly. Rendering cannot change the world, and the proof is the same check as before: every year-100 row still equals `GOLDEN` on all five seeds.
+
+**The census** (five seeds, occupied settlement-days, with the share of occupied settlement-days in brackets):
+
+| window | occupied | famine | shortage | fever | contested |
+| --- | --- | --- | --- | --- | --- |
+| 0→10 | 142,723 | 3,034 (2.1%) | 0 | 4,972 (3.5%) | 47,450 (33.2%) |
+| 10→50 | 569,400 | 11,990 (2.1%) | 69 (0.01%) | 37,832 (6.6%) | 189,800 (33.3%) |
+| 50→100 | 711,750 | 44,126 (6.2%) | 0 | 76,826 (10.8%) | 237,250 (33.3%) |
+| all | 1,423,873 | 59,150 (4.2%) | 69 | 119,630 (8.4%) | 474,500 (33.3%) |
+
+**The shortage ring is effectively dead.** Sixty-nine settlement-days in a five-seed century — 0.005% of occupied settlement-days — every one of them on GREENVALE-3 between years 10 and 50; no other seed produced a single day of shortage that was not already a declared famine. This is not the sampling artefact the snapshots could not rule out. A shortage that runs on is promoted to famine by the ten-day rule, and the harvest judgement declares famine before a town ever spends long in the amber state, so what the player sees is the red ring or nothing. The amber ring is drawn and reachable; it is nearly unreachable in practice.
+
+**Famine and fever both climb, sharply.** Famine holds about 2.1% of occupied settlement-days through the first half-century and then triples to 6.2% in the second; fever goes 3.5% → 6.6% → 10.8%. Whatever the pressure layer is for, it earns its keep late: by years 50–100 one occupied settlement-day in sixteen is a famine day somewhere, and one in nine is a fever day.
+
+**Contested is a place, not an event.** It reads 33.2%, 33.3%, 33.3% — one town in three in every window. `markContested` recomputes the rival-radius rule once a year, and the same one to four towns stay inside a rival's reach, so the ring does not flicker: it is on from founding. A reader who saw only the snapshot column would think "four contested towns" was a moment; it is the permanent geography of the seed.
+
+**Seeds differ by a factor of seven on famine.** In 50→100 ETERNAL-001 spends 1.3% of its occupied settlement-days in famine against GREENVALE-3's 8.6% (1,826 against 12,495 settlement-days), and in 10→50 IRONMOOR-9 spends 4.3% against ETERNAL-001's 0.9%. A single-seed reading of this layer is not a reading of the layer.
+
+**Cost.** A day-at-a-time tally is a few million trivial comparisons and does not show up: one seed to year 100 took 65 s here and all five took 238 s at a pool of two on this two-core box, against 73 s and roughly the same for the snapshot-only version. `test/measure-baseline.json` grew from 6,543 to 8,430 bytes and from 21 to 26 fields per checkpoint, so a balance pass that changes how often pressure fires shows up in the drift diff as, for instance, `year 50 · ETERNAL-001 · famineDays: 1032 → 1180 (+148)`.
+
+**Checks.** `node build.js` twice identical at `5f6563ad4e75c239e0e637574189e168`. `node test/sim.js ETERNAL-001` matches `GOLDEN` (roads 448, paved 21/21, smithies 7, tools 267, population 934, famines 20/0). `node test/panels.js` and `node test/famine.js` pass. All five seeds were recorded in one uninterrupted 238 s run, and a second year-10 run of ASHEN-42 and GREENVALE-3 reported "Every measured field matches", which now includes the five pressure fields — the tally is deterministic, not merely plausible. Not verified: the page in a browser (this pass touches one debug export and no drawing).

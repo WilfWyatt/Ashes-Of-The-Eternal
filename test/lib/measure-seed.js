@@ -1,9 +1,14 @@
-// One seed in its own process, sampled at each checkpoint instead of only at the end, so
-// years 10, 50 and 100 cost one 100-year run rather than three.
+// One seed in its own process, sampled at each checkpoint and tallied every day, so years 10, 50
+// and 100 cost one 100-year run rather than three.
 //
 // test/measure.js forks this per seed. The metric list is deliberately kept separate from
 // one-seed.js: the golden test's numbers must not move when this list grows, and this list is
 // meant to grow as balance questions change.
+//
+// The pressure tally is counted a day at a time because three snapshots cannot say how often a
+// state occurs. `simulateDay` is stepped directly rather than through `advance`, which renders after
+// the loop: 36,500 renders would cost more than the century itself, and drawing cannot change the
+// world. The numbers are identical either way — test/measure.js's year-100 rows are still `GOLDEN`.
 const { load } = require('./harness');
 
 const seed = process.argv[2];
@@ -14,6 +19,23 @@ const sim = load();
 sim.document.getElementById('seed').value = seed;
 sim.document.getElementById('size').value = String(size);
 sim.debug.regenerate();
+
+// Settlement-days: one settlement for one day. Abandoned ground is outside the denominator and
+// cannot be in a state. Famine excludes shortage exactly as the map draws it — `draw()` rings a
+// famine town in famine and only reaches the shortage ring when famine is absent — so no
+// settlement-day is counted twice and each tally says what the layer would have shown that day.
+// Fever and contested are independent of both and can stack with them, as their rings do.
+const pressure = { occupiedDays: 0, famineDays: 0, shortageDays: 0, feverDays: 0, contestedDays: 0 };
+function tally(w) {
+  for (const s of w.settlements) {
+    if (s.abandoned) continue;
+    pressure.occupiedDays++;
+    if ((s.famineDays || 0) > 0) pressure.famineDays++;
+    else if (s.foodShortageDays > 0) pressure.shortageDays++;
+    if ((s.epidemicDays || 0) > 0) pressure.feverDays++;
+    if ((s.contestedBy || []).length) pressure.contestedDays++;
+  }
+}
 
 function sample(w) {
   const routes = w.routes || [];
@@ -49,8 +71,7 @@ const days = y => y * 365;
 const out = { seed, checkpoints: {} };
 let elapsed = 0;
 for (const year of checkpoints) {
-  sim.debug.advance(days(year) - elapsed);
-  elapsed = days(year);
-  out.checkpoints[year] = sample(sim.world());
+  while (elapsed < days(year)) { sim.debug.simulateDay(); elapsed++; tally(sim.world()); }
+  out.checkpoints[year] = { ...sample(sim.world()), ...pressure };
 }
 process.stdout.write(JSON.stringify(out) + '\n');

@@ -23,7 +23,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 497505
+    "foodWasted": 497505,
+    "occupiedDays": 29200,
+    "famineDays": 211,
+    "shortageDays": 0,
+    "feverDays": 2595,
+    "contestedDays": 7300
    },
    "IRONMOOR-9": {
     "day": 3651,
@@ -46,7 +51,12 @@
     "warDeaths": 15,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 146210
+    "foodWasted": 146210,
+    "occupiedDays": 29200,
+    "famineDays": 542,
+    "shortageDays": 0,
+    "feverDays": 1230,
+    "contestedDays": 14600
    },
    "ETERNAL-001": {
     "day": 3651,
@@ -69,7 +79,12 @@
     "warDeaths": 18,
     "contested": 1,
     "realms": 2,
-    "foodWasted": 191894
+    "foodWasted": 191894,
+    "occupiedDays": 25923,
+    "famineDays": 221,
+    "shortageDays": 0,
+    "feverDays": 0,
+    "contestedDays": 3650
    },
    "ASHEN-42": {
     "day": 3651,
@@ -92,7 +107,12 @@
     "warDeaths": 10,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 201250
+    "foodWasted": 201250,
+    "occupiedDays": 29200,
+    "famineDays": 1398,
+    "shortageDays": 0,
+    "feverDays": 1147,
+    "contestedDays": 14600
    },
    "STORMHOLD-7": {
     "day": 3651,
@@ -115,7 +135,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 399951
+    "foodWasted": 399951,
+    "occupiedDays": 29200,
+    "famineDays": 662,
+    "shortageDays": 0,
+    "feverDays": 0,
+    "contestedDays": 7300
    }
   },
   "50": {
@@ -140,7 +165,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 1409422
+    "foodWasted": 1409422,
+    "occupiedDays": 146000,
+    "famineDays": 2298,
+    "shortageDays": 69,
+    "feverDays": 11370,
+    "contestedDays": 36500
    },
    "IRONMOOR-9": {
     "day": 18251,
@@ -163,7 +193,12 @@
     "warDeaths": 19,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 209782
+    "foodWasted": 209782,
+    "occupiedDays": 146000,
+    "famineDays": 5591,
+    "shortageDays": 0,
+    "feverDays": 6327,
+    "contestedDays": 73000
    },
    "ETERNAL-001": {
     "day": 18251,
@@ -186,7 +221,12 @@
     "warDeaths": 18,
     "contested": 1,
     "realms": 2,
-    "foodWasted": 268807
+    "foodWasted": 268807,
+    "occupiedDays": 128123,
+    "famineDays": 1253,
+    "shortageDays": 0,
+    "feverDays": 7932,
+    "contestedDays": 18250
    },
    "ASHEN-42": {
     "day": 18251,
@@ -209,7 +249,12 @@
     "warDeaths": 18,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 319080
+    "foodWasted": 319080,
+    "occupiedDays": 146000,
+    "famineDays": 3706,
+    "shortageDays": 0,
+    "feverDays": 10965,
+    "contestedDays": 73000
    },
    "STORMHOLD-7": {
     "day": 18251,
@@ -232,7 +277,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 530589
+    "foodWasted": 530589,
+    "occupiedDays": 146000,
+    "famineDays": 2176,
+    "shortageDays": 0,
+    "feverDays": 6210,
+    "contestedDays": 36500
    }
   },
   "100": {
@@ -257,7 +307,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 2287083
+    "foodWasted": 2287083,
+    "occupiedDays": 292000,
+    "famineDays": 14793,
+    "shortageDays": 69,
+    "feverDays": 24007,
+    "contestedDays": 73000
    },
    "IRONMOOR-9": {
     "day": 36501,
@@ -280,7 +335,12 @@
     "warDeaths": 42,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 702368
+    "foodWasted": 702368,
+    "occupiedDays": 292000,
+    "famineDays": 13832,
+    "shortageDays": 0,
+    "feverDays": 23265,
+    "contestedDays": 146000
    },
    "ETERNAL-001": {
     "day": 36501,
@@ -303,7 +363,12 @@
     "warDeaths": 18,
     "contested": 1,
     "realms": 2,
-    "foodWasted": 723695
+    "foodWasted": 723695,
+    "occupiedDays": 255873,
+    "famineDays": 3079,
+    "shortageDays": 0,
+    "feverDays": 22206,
+    "contestedDays": 36500
    },
    "ASHEN-42": {
     "day": 36501,
@@ -326,7 +391,12 @@
     "warDeaths": 36,
     "contested": 4,
     "realms": 2,
-    "foodWasted": 2552352
+    "foodWasted": 2552352,
+    "occupiedDays": 292000,
+    "famineDays": 14727,
+    "shortageDays": 0,
+    "feverDays": 29242,
+    "contestedDays": 146000
    },
    "STORMHOLD-7": {
     "day": 36501,
@@ -349,7 +419,12 @@
     "warDeaths": 0,
     "contested": 2,
     "realms": 2,
-    "foodWasted": 1690800
+    "foodWasted": 1690800,
+    "occupiedDays": 292000,
+    "famineDays": 12719,
+    "shortageDays": 0,
+    "feverDays": 20910,
+    "contestedDays": 73000
    }
   }
  }

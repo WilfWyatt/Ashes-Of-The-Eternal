@@ -14,6 +14,10 @@
 // at each checkpoint on the way, so five seeds stay one 100-year run each rather than three.
 // Sampling at year 10 is therefore the cheap check — a tenth of the wall clock for the first
 // decade of every seed — and year 100 is the expensive one.
+//
+// The snapshot columns say what was true on three days. The pressure table below them counts
+// settlement-days instead, so a shortage that lasted a fortnight between checkpoints is visible
+// rather than being missed by all three samples.
 const path = require('path');
 const fs = require('fs');
 const { fork } = require('child_process');
@@ -70,6 +74,13 @@ async function runAll(seeds, years) {
   return rows.sort((a, b) => seeds.indexOf(a.seed) - seeds.indexOf(b.seed));
 }
 
+function grid(head, body, total) {
+  const all = total ? [...body, total] : body;
+  const widths = head.map((h, i) => Math.max(h.length, ...all.map(r => r[i].length)));
+  const line = cells => cells.map((c, i) => i === 0 ? c.padEnd(widths[i]) : c.padStart(widths[i])).join('  ').replace(/\s+$/, '');
+  return [line(head), ...body.map(line), '─'.repeat(widths.reduce((a, w) => a + w + 2, -2)), ...(total ? [line(total)] : [])];
+}
+
 function table(rows) {
   const body = rows.map(r => COLUMNS.map(([name, get]) => String(get(r))));
   const total = ['total', ...COLUMNS.slice(1).map(([name]) => {
@@ -81,10 +92,27 @@ function table(rows) {
     const key = { pop: 'population', live: 'living', smith: 'smithies', gran: 'granaries', roads: 'roadTiles', hungry: 'hunger', short: 'shortages', fever: 'fever', dead: 'warDeaths', cont: 'contested' }[name];
     return rows.reduce((a, r) => a + r[key], 0);
   })].map(String);
-  const all = [...body, total];
-  const widths = COLUMNS.map(([head], i) => Math.max(head.length, ...all.map(r => r[i].length)));
-  const line = cells => cells.map((c, i) => i === 0 ? c.padEnd(widths[i]) : c.padStart(widths[i])).join('  ').replace(/\s+$/, '');
-  return [line(COLUMNS.map(([head]) => head)), ...body.map(line), '─'.repeat(widths.reduce((a, w) => a + w + 2, -2)), line(total)];
+  return grid(COLUMNS.map(([head]) => head), body, total);
+}
+
+// Settlement-days per window. Derived by subtracting consecutive checkpoints, so a run with
+// --upto=10 gives one window and a full run gives 0→10, 10→50 and 50→100 rather than three
+// overlapping totals that would double-count the first decade.
+const PRESSURE = [['famine', 'famineDays'], ['short', 'shortageDays'], ['fever', 'feverDays'], ['contest', 'contestedDays']];
+const DAY_KEYS = ['occupiedDays', ...PRESSURE.map(([, key]) => key)];
+const ZERO_DAYS = Object.fromEntries(DAY_KEYS.map(key => [key, 0]));
+
+function pressureTable(rows, years) {
+  const blocks = [];
+  for (let i = 0; i < years.length; i++) {
+    const year = years[i], before = i ? years[i - 1] : 0;
+    const at = r => r.checkpoints[year] || ZERO_DAYS;
+    const from = r => (before && r.checkpoints[before]) || ZERO_DAYS;
+    const body = rows.map(r => [r.seed, `${before}→${year}`, ...DAY_KEYS.map(key => String(at(r)[key] - from(r)[key]))]);
+    const sums = DAY_KEYS.map(key => String(rows.reduce((a, r) => a + at(r)[key] - from(r)[key], 0)));
+    blocks.push(grid(['seed', 'window', 'occupied', ...PRESSURE.map(([head]) => head)], body, ['all seeds', `${before}→${year}`, ...sums]));
+  }
+  return blocks;
 }
 
 // A moved field is a fact about the pass, not a failure of it: the exit status is for a seed that
@@ -131,6 +159,12 @@ function drift(baseline, rows, years) {
     console.log(`Year ${year} — day ${at.day}`);
     console.log(table(ok.map(r => ({ ...r.checkpoints[year], seed: r.seed }))).join('\n'));
     console.log('');
+  }
+  const measured = rows.filter(r => !r.error);
+  if (measured.length) {
+    console.log('Pressure — settlement-days between checkpoints (one settlement, one day; abandoned');
+    console.log('ground excluded; famine counted before shortage, as the map rings them)\n');
+    console.log(pressureTable(measured, years).map(block => block.join('\n')).join('\n\n') + '\n');
   }
   for (const r of broken) console.log(`FAIL ${r.seed}: ${r.error}`);
 
