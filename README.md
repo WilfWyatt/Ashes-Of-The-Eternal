@@ -1,4 +1,4 @@
-# Ashes of the Eternal Crown — Foundation 13.43
+# Ashes of the Eternal Crown — Foundation 13.44
 
 Industrial-chain revision. This build removes a woodland-only bottleneck from charcoal investment, prioritises viable metalworking at ore settlements, and allows the mine/charcoal/smelter workforce to be staffed when food reserves are secure. Ore, charcoal, metal bars and construction materials remain real inventories; no metal is created for free.
 
@@ -671,3 +671,11 @@ Every seed now produces the state in every window: 3,541 settlement-days on ETER
 **The numbers are unchanged.** This pass renames and deletes dead state; it does not move the world. Year 10 is identical to 13.42 on all five seeds (famine 3,034, shortage 4,775, fever 4,972, contested 47,450 settlement-days), and `node test/sim.js ETERNAL-001` still matches `GOLDEN` exactly — roads 448, paved 21/21, smithies 7, tools 267, population 934, famines 20/0. No baseline was re-recorded, because nothing moved.
 
 **Checks.** `node build.js` twice identical at `65c82a968408bfbfb940dc0b84e91a54` before the ring swap and at `82219cf31d7c0df3c94a339ed7e6f52b` after it. `node test/panels.js` and `node test/famine.js` pass — the scenario now asserts that the end is written as "the harvest shortfall ends", which is the string the rename changed. `node test/measure.js --upto=10` reports "Every measured field matches test/measure-baseline.json". The swap is drawing only: no simulation field moved, so `GOLDEN` and the baseline stand. Not verified: the page in a browser. The renamed key, pill and panel strings and the new ring weights were not looked at on screen.
+
+## Foundation 13.44 — years in the barter ledger, and an Economy tab that can be scanned
+
+**Two presentation faults, both named from the page.** The barter ledger stamped every deal `Day 2535`, a raw simulation day, while the rest of the interface reads the world's calendar — a business says "built Year 1, day 15" and the register says "Year 4". A deal now reads `Year 7, day 345`, the same `fmtDay` the Land tab and the settlement pill already use.
+
+**The Economy tab was three paragraphs of numbers.** Every figure was correct and none of them could be found twice. It is now built from labelled blocks: a **Barter indices** grid of seven stat cards with the scarcity note beneath it; **Food** as three cards (days of grain in store, granary capacity with the granary count, days of roots, meat and fish) followed by one line for the two harvest judgements and the shortfall line; **People and goods moved** as six cards, with the year-boundary note beneath; **Race life stages** as a single line; and **Recent price movements** as a table of date, resource, index and stock instead of eight lines split by `<br>`. Every fact the old tab held is still there — nothing was dropped, and nothing new is computed.
+
+**Checks.** `node build.js` twice identical at `c39a32dcd5902a95e5a16dfb0593a14f`. `node test/panels.js` passes, which renders all six settlement tabs including this one and asserts none is empty. `node test/sim.js ETERNAL-001` matches `GOLDEN` and `node test/measure.js --upto=10` matches the baseline: this pass touches rendering and no simulation state. Not verified: the page in a browser. The new layout has not been looked at on screen, so its spacing, and how the price table behaves at narrow widths, are unconfirmed.

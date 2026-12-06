@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#171b18">
-<title>Ashes of the Eternal Crown — World Simulator Foundation 13.43 — People &amp; Migration Chronicle</title>
+<title>Ashes of the Eternal Crown — World Simulator Foundation 13.44 — People &amp; Migration Chronicle</title>
 <style>
 :root{--bg:#171b18;--panel:#242923;--panel2:#2d332b;--ink:#eee6d2;--muted:#b6b09e;--gold:#d9b86c;--line:#4c5144;--green:#81956b;--red:#d88773;--blue:#6fa6c2}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30372c 0,#171b18 58%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}button{border:1px solid #716744;background:#5a4c2e;color:#fff1cf;padding:10px 13px;border-radius:10px;font-weight:750;cursor:pointer;touch-action:manipulation}button.secondary{background:#343b31;border-color:#5a6253;color:var(--ink)}button:active{transform:translateY(1px)}button:disabled{opacity:.45;cursor:not-allowed}
@@ -16,7 +16,7 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 </style>
 </head>
 <body>
-<header><div class="kicker">Ashes of the Eternal Crown · World Simulator Foundation 13.43</div><h1>The Living Region</h1><div class="subtitle">Living settlements · Autonomous investment · Household demand · Resource balance</div></header>
+<header><div class="kicker">Ashes of the Eternal Crown · World Simulator Foundation 13.44</div><h1>The Living Region</h1><div class="subtitle">Living settlements · Autonomous investment · Household demand · Resource balance</div></header>
 <main>
 <section class="panel mapPanel">
 <h2>Generated region</h2>
@@ -110,7 +110,7 @@ main{max-width:1250px;margin:auto;padding:13px;display:grid;grid-template-column
 <div id="inspect-chronicle" class="inspectView" hidden></div>
 </section>
 </main>
-<footer>World Simulator Foundation 13.43 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
+<footer>World Simulator Foundation 13.44 · Chunked long-history runner · Export world data to preserve a snapshot</footer>
 <script>
 (() => {
 'use strict';
@@ -2206,7 +2206,7 @@ function renderTradeLedger(){
  const events=world.tradeEvents||[],resource=$('tradeFilter')?.value||'all',settlement=$('tradeSettlementFilter')?.value||'all';
  const filtered=events.filter(e=>(resource==='all'||e.giveA===resource||e.giveB===resource)&&(settlement==='all'||e.a===settlement||e.b===settlement));
  $('tradeSummary').textContent=`${events.length} completed barter deals recorded · ${filtered.length} match current filters · Currency not used`;
- $('tradeLedger').innerHTML=filtered.length?filtered.slice(0,160).map(e=>`<div class="logitem"><strong>Day ${e.day}</strong> · <b>${e.aName}</b> gives ${e.qtyA} ${e.labelA} <span class="muted">⇄</span> <b>${e.bName}</b> gives ${e.qtyB} ${e.labelB}<div class="small">Reference values at agreement: ${e.valueA} vs ${e.valueB} · Route ${e.distance} map tiles · No coins exchanged</div><button class="secondary followBtn" data-key="${[e.a,e.b].sort().join('|')}">Follow route</button></div>`).join(''):'<p class="small">No completed barter deals match these filters yet. Advance time to allow the settlements to negotiate exchanges.</p>';
+ $('tradeLedger').innerHTML=filtered.length?filtered.slice(0,160).map(e=>`<div class="logitem"><strong>${fmtDay(e.day)}</strong> · <b>${e.aName}</b> gives ${e.qtyA} ${e.labelA} <span class="muted">⇄</span> <b>${e.bName}</b> gives ${e.qtyB} ${e.labelB}<div class="small">Reference values at agreement: ${e.valueA} vs ${e.valueB} · Route ${e.distance} map tiles · No coins exchanged</div><button class="secondary followBtn" data-key="${[e.a,e.b].sort().join('|')}">Follow route</button></div>`).join(''):'<p class="small">No completed barter deals match these filters yet. Advance time to allow the settlements to negotiate exchanges.</p>';
  document.querySelectorAll('.followBtn').forEach(b=>b.addEventListener('click',()=>followCaravan(b.dataset.key)));
  const sel=$('tradeSettlementFilter'),prev=sel.value;sel.innerHTML='<option value="all">All settlements</option>'+world.settlements.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');if([...sel.options].some(o=>o.value===prev))sel.value=prev;
 }
@@ -2298,7 +2298,31 @@ function selectSettlement(id){
  const near=world.tiles.filter(t=>Math.hypot(t.x-s.x,t.y-s.y)<=5);
  const resources=[['Forest',t=>t.forest],['Fertile soil',t=>t.resources.includes('fertile soil')],['Grazing',t=>t.resources.includes('grazing')],['Stone',t=>t.resources.includes('stone')],['Iron ore',t=>t.resources.includes('iron ore')],['Copper ore',t=>t.resources.includes('copper ore')],['Fish',t=>t.resources.includes('fish')]].map(([name,test])=>({name,count:near.filter(test).length})).filter(x=>x.count>0);
  set('inspect-overview',`<h3>${s.name}</h3><p>${s.kind} of the ${s.culture}; predominantly ${s.dominantRace}. Founded beside ${world.tiles[s.y*world.W+s.x].terrain} terrain at tile ${s.x}, ${s.y}; its people live mainly by ${s.specialisation||'mixed farming and trade'}. Paved roads reached it ${paved?'by at least one route':'not yet'}.</p><p class="small">Health — fever outbreaks ${s.plagueCount||0}, deaths to sickness ${s.plagueDeaths||0}, deaths to wildlife ${s.wildlifeDeaths||0}, bandit raids on its caravans ${(s.history||[]).filter(h=>h.includes('bandits')).length}.</p><div class="stats"><div class="stat"><strong>${alive.length}</strong><span>Living residents</span></div><div class="stat"><strong>${alive.filter(p=>p.gender==='man').length} / ${alive.filter(p=>p.gender==='woman').length}</strong><span>Men / women</span></div><div class="stat"><strong>${alive.filter(p=>p.age<16).length}</strong><span>Pre-working age</span></div><div class="stat"><strong>${s.fields}</strong><span>Fields</span></div><div class="stat"><strong>${s.food.toFixed(1)}</strong><span>Grain units</span></div><div class="stat"><strong>${(s.produce||0).toFixed(0)}</strong><span>Roots, meat and fish</span></div><div class="stat"><strong>${s.wood.toFixed(1)}</strong><span>Timber units</span></div><div class="stat"><strong>${(s.houseFurniture||0).toFixed(1)} / ${Math.max(1,Math.ceil(alive.length/3))*10}</strong><span>Household furniture</span></div><div class="stat"><strong>${(s.foodProducedTotal||0).toFixed(0)} / ${(s.foodConsumedTotal||0).toFixed(0)} / ${(s.foodSpoiledTotal||0).toFixed(0)}</strong><span>Food produced / consumed / spoiled (cumulative)</span></div></div>`);
- set('inspect-economy',`<h3>Economy</h3><p class="small">Dynamic barter indices — food ${s.market.food.toFixed(2)}, timber ${s.market.wood.toFixed(2)}, stone ${s.market.stone.toFixed(2)}, ore ${s.market.ore.toFixed(2)}, planks ${(s.market.planks||1).toFixed(2)}, charcoal ${(s.market.charcoal||1).toFixed(2)}, tools ${(s.market.tools||1).toFixed(2)}. Higher values mean greater local scarcity/urgency, not coin prices. Grain in store covers ${Math.round(grainCover(s,alive.length))} days; ${granaries} granar${granaries===1?'y':'ies'} hold ${Math.floor(s.granaryCapacity||0)} units. The second harvest — roots, meat, fish and the herds — holds ${Math.round((s.produce||0)/Math.max(1,alive.length*2))} days and ${s.secondaryBlight?'<strong>the gardens failed this year</strong>':'the gardens are '+(s.currentSecondaryQuality>1.1?'flourishing':s.currentSecondaryQuality<.7?'poor':'fair')} (${Math.round((s.currentSecondaryQuality||1)*100)}%). Grain year: ${s.harvestRust?'<strong>the harvest was lost to rust</strong>':'expected '+(s.currentHarvestQuality>1.2?'bumper':s.currentHarvestQuality<.6?'poor':'average')} (${Math.round((s.currentHarvestQuality||1)*100)}%).${(s.famineDays||0)>0?` <strong>Harvest shortfall: ${s.famineDays} days, ${s.famineDeaths||0} dead of hunger.</strong>`:(s.famineCount?` ${s.famineCount} harvest shortfall${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead of hunger.`:'')}</p><p class="small">Migration — arrivals ${s.immigrants||0}, departures ${s.emigrants||0}, net ${s.netMigration||0}. Annual counters reset at year boundaries. Trade received ${Math.floor(s.tradeIn)} · sent ${Math.floor(s.tradeOut)} · Relocations ${s.relocations}.</p><p class="small">Race life stages: ${s.dominantRace} maturation ${raceProfile(s.dominantRace).mature}, typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd}, lifespan range ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years.</p><h3 style="margin-top:12px">Recent price movements</h3><p class="small">${(s.priceHistory||[]).slice(0,8).map(p=>`Day ${p.day}: ${p.resource} ${p.old.toFixed(2)} → ${p.new.toFixed(2)} (stock ${p.stock})`).join("<br>")||"No significant price movements recorded yet."}</p>`);
+ // The Economy tab is laid out as labelled blocks rather than prose: a wall of numbers in two
+ // paragraphs was hard to scan. Indices and flows read as stat cards, the two harvest judgements
+ // as one line of bold values, and the price history as a table.
+ const indices=[['Food',s.market.food],['Timber',s.market.wood],['Stone',s.market.stone],['Ore',s.market.ore],['Planks',s.market.planks||1],['Charcoal',s.market.charcoal||1],['Tools',s.market.tools||1]];
+ const garden=s.secondaryBlight?'<strong class="bad">failed this year</strong>':`<strong>${s.currentSecondaryQuality>1.1?'flourishing':s.currentSecondaryQuality<.7?'poor':'fair'} (${Math.round((s.currentSecondaryQuality||1)*100)}%)</strong>`;
+ const grainYear=s.harvestRust?'<strong class="bad">lost to rust</strong>':`<strong>${s.currentHarvestQuality>1.2?'bumper':s.currentHarvestQuality<.6?'poor':'average'} (${Math.round((s.currentHarvestQuality||1)*100)}%)</strong>`;
+ const shortfall=(s.famineDays||0)>0?`<p class="small"><strong class="bad">Harvest shortfall: ${s.famineDays} days, ${s.famineDeaths||0} dead of hunger.</strong></p>`:(s.famineCount?`<p class="small">${s.famineCount} harvest shortfall${s.famineCount===1?'':'s'} in its history, ${s.famineDeaths||0} dead of hunger.</p>`:'');
+ const prices=(s.priceHistory||[]).slice(0,8);
+ set('inspect-economy',[
+  '<h3>Economy</h3>',
+  '<div class="sectionlabel">Barter indices</div>',
+  `<div class="stats">${indices.map(([label,v])=>`<div class="stat"><strong>${v.toFixed(2)}</strong><span>${label}</span></div>`).join('')}</div>`,
+  '<p class="small">Higher values mean greater local scarcity or urgency, not coin prices.</p>',
+  '<div class="sectionlabel" style="margin-top:12px">Food</div>',
+  `<div class="stats"><div class="stat"><strong>${Math.round(grainCover(s,alive.length))}</strong><span>Days of grain in store</span></div><div class="stat"><strong>${Math.floor(s.granaryCapacity||0)}</strong><span>Granary capacity · ${granaries} granar${granaries===1?'y':'ies'}</span></div><div class="stat"><strong>${Math.round((s.produce||0)/Math.max(1,alive.length*2))}</strong><span>Days of roots, meat and fish</span></div></div>`,
+  `<p class="small">Gardens this year: ${garden} · Grain year: ${grainYear}</p>`,
+  shortfall,
+  '<div class="sectionlabel" style="margin-top:12px">People and goods moved</div>',
+  `<div class="stats"><div class="stat"><strong>${s.immigrants||0}</strong><span>Arrivals</span></div><div class="stat"><strong>${s.emigrants||0}</strong><span>Departures</span></div><div class="stat"><strong>${s.netMigration||0}</strong><span>Net migration</span></div><div class="stat"><strong>${Math.floor(s.tradeIn)}</strong><span>Trade received</span></div><div class="stat"><strong>${Math.floor(s.tradeOut)}</strong><span>Trade sent</span></div><div class="stat"><strong>${s.relocations}</strong><span>Relocations</span></div></div>`,
+  '<p class="small">Migration counters reset at each year boundary.</p>',
+  '<div class="sectionlabel" style="margin-top:12px">Race life stages</div>',
+  `<p class="small">${s.dominantRace} — maturation ${raceProfile(s.dominantRace).mature} · typical working ages ${raceProfile(s.dominantRace).workStart}–${raceProfile(s.dominantRace).workEnd} · lifespan ${raceProfile(s.dominantRace).lifeMin}–${raceProfile(s.dominantRace).lifeMax} years</p>`,
+  '<h3 style="margin-top:12px">Recent price movements</h3>',
+  prices.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Resource</th><th>Index</th><th>Stock</th></tr></thead><tbody>${prices.map(p=>`<tr><td>${fmtDay(p.day)}</td><td>${p.resource}</td><td class="num">${p.old.toFixed(2)} → ${p.new.toFixed(2)}</td><td class="num">${p.stock}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">No significant price movements recorded yet.</p>'
+ ].join(''));
  set('inspect-land',`<h3>Land around the walls</h3><p class="small">${resources.length?resources.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby'}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${(s.businesses||[]).map(b=>`${b.name}${b.constructedDay?` (built ${fmtDay(b.constructedDay)})`:' (existing infrastructure)'}`).join(' · ')}</p>`);
  set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
  set('inspect-register',renderRegister(s));
