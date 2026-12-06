@@ -466,7 +466,21 @@ function selectSettlement(id){
   // date and split the index from its arrow, so each movement reads as one line with its numbers.
   prices.length?prices.map(p=>`<div class="logitem"><strong>${fmtDay(p.day)}</strong> · ${p.resource}<div class="small">Index <span style="white-space:nowrap">${p.old.toFixed(2)} → ${p.new.toFixed(2)}</span> · Stock ${p.stock}</div></div>`).join(''):'<p class="small">No significant price movements recorded yet.</p>'
  ].join(''));
- set('inspect-land',`<h3>Land around the walls</h3><p class="small">${resources.length?resources.map(x=>`${x.name} (${x.count} nearby tiles)`).join(' · '):'No notable resources identified nearby'}</p><h3 style="margin-top:12px">Local businesses</h3><p class="small">${(s.businesses||[]).map(b=>`${b.name}${b.constructedDay?` (built ${fmtDay(b.constructedDay)})`:' (existing infrastructure)'}`).join(' · ')}</p>`);
+ // The Land tab was two dot-separated paragraphs, and a town that has stood for centuries lists a
+ // dozen businesses in one of them: the middle of the list could not be found twice. The ground is
+ // now cards like the Economy indices, and the businesses are one row each, split by what the old
+ // wording already said — the ones founded with the town, which carry no build date, and the ones
+ // raised since, which do. Nothing is added to or derived from the data.
+ const landCards=resources.map(x=>`<div class="stat"><strong>${x.count}</strong><span>${x.name}</span></div>`).join('');
+ const businesses=s.businesses||[],founded=businesses.filter(b=>!b.constructedDay),raised=businesses.filter(b=>b.constructedDay);
+ const bizRow=b=>`<div class="logitem">${b.name}${b.constructedDay?`<div class="small">Built ${fmtDay(b.constructedDay)}</div>`:''}</div>`;
+ const bizGroup=(label,list)=>list.length?`<div class="sectionlabel">${label}</div>${list.map(bizRow).join('')}`:'';
+ set('inspect-land',[
+  '<h3>Land around the walls</h3>',
+  resources.length?`<div class="sectionlabel">Tiles within five of the walls</div><div class="stats">${landCards}</div>`:'<p class="small">No notable resources identified nearby.</p>',
+  '<h3 style="margin-top:12px">Local businesses</h3>',
+  businesses.length?bizGroup('Stood at founding',founded)+bizGroup('Raised since',raised):'<p class="small">No businesses recorded here yet.</p>'
+ ].join(''));
  set('inspect-residents',`<h3>Residents</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Race</th><th>Age</th><th>Occupation</th><th>Health</th></tr></thead><tbody>${sample.map(p=>`<tr><td>${p.name}</td><td>${p.race}</td><td>${p.age}</td><td>${p.occupation}</td><td>${Math.round(p.health)}</td></tr>`).join('')}</tbody></table></div><p class="small">Showing the first ${sample.length} living residents. The generated population and its state persist during this session.</p>`);
  set('inspect-register',renderRegister(s));
  set('inspect-chronicle',`<h3>Chronicle of ${s.name}</h3>${renderChronicle(s)}`);
